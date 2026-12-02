@@ -46,6 +46,15 @@ patch. Breaking entries are marked **Breaking** and say what to change in an app
 - `FilterChip`: `field.tone`, and `FilterBar`: a field's `tone`, colour the field's icon (on the chip, the add list and
   the value step's header) through `[data-tone]`.
 
+- `Table`: `resizable` columns. A hairline handle between each two columns, from the header to the bottom of the
+  table's box: drag it, or focus it and use ←/→ (Shift for bigger steps). It moves only that edge, one column growing
+  as much as its neighbour shrinks, so no other column moves; a double-click or Enter puts every column back. Resized
+  columns keep their proportions as the table's box grows or shrinks, down to each one's `minWidth` (then the table
+  scrolls sideways). `widths` (bindable) holds those proportions, `oncolumnresize(widths)` is called once a resize
+  ends, to save them, and columns take `width`, `minWidth` and `fixed` (it keeps its width, and a resize beside it
+  moves it along instead). The edge hairlines are drawn on whole device pixels, so they stay sharp.
+- `Splitter`: `onreset`, called on Enter or double-click instead of setting `defaultValue` (now optional).
+
 ### Changed
 
 - `FilterChip`, `FilterBar`: the field's name is `--fg`, as the value is, and the condition between them `--fg-2`, so
@@ -59,6 +68,12 @@ patch. Breaking entries are marked **Breaking** and say what to change in an app
   included, rather than its text drawn in `--muted`.
 - `Calendar` (and `DatePicker`, `DateRangePicker`): the month or year dropdown in the head is disabled, drawn as plain
   title text, when it has only the one shown to offer (min and max in the same year or month).
+- `Splitter`: no tooltip on hover.
+- `Table`: the sort direction is an up or down arrow (was a caret), and a sortable column keeps room for it, so
+  sorting by a column no longer widens it.
+- `Table`: laid out as a CSS grid (the `<table>` elements stay, each row a subgrid), so the hairline and hover fill are
+  on the row (`tr`) rather than its cells, and the header row (`thead`) is what sticks. Apps that styled `td` borders
+  or a sticky `thead th` should move those rules to `tr` / `thead`.
 
 ### Fixed
 

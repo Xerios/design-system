@@ -1,8 +1,9 @@
 <script>
   /**
    * Data table in a lit card: sortable columns, optional groups shown as collapsible row sections, a sticky header, and
-   * an optional row menu (right-click plus a visible ⋯ button in a trailing column). It scrolls inside its own box both
-   * ways, so in a parent of limited height (a flex column) the header stays in view and the horizontal scrollbar too.
+   * an optional row menu (right-click plus a visible ⋯ button in a trailing column), and optionally columns resized by
+   * dragging the edge of their header. It scrolls inside its own box both ways, so in a parent of limited height (a flex
+   * column) the header stays in view and the horizontal scrollbar too.
    *
    *   <Table columns={cols} rows={people} key={(p) => p.id} label="People" />
    *
@@ -12,13 +13,19 @@
    *     {/snippet}
    *   </Table>
    *
+   *   <Table columns={cols} rows={people} key={(p) => p.id} resizable bind:widths oncolumnresize={save} />
+   *
    * Props:
-   * - `columns`: [{ key, label, title?, value?, sortValue?, desc?, num?, center?, shrink?, header?, hideLabel? }]
+   * - `columns`: [{ key, label, title?, value?, sortValue?, desc?, num?, center?, shrink?, header?, hideLabel?, width?,
+   *     minWidth?, fixed? }]
    *     `value(row)`: the cell's text when there is no `cell` snippet. `sortValue(row)`: a comparable value; the column is
    *     sortable only with it. `desc`: the first click sorts descending (the default for `num` columns). `num`: right-
    *     aligned tabular figures. `center`: centred. `shrink`: as narrow as its content. `header`: the cell is the row's
    *     header (<th scope="row">), normally the name column. `hideLabel`: the label is for screen readers only.
-   *     `title`: a longer name for the sort tooltip.
+   *     `title`: a longer name for the sort tooltip and the resize handle. `width`: the column's width in px until it
+   *     is resized (content that doesn't fit is cut off); without one it fits its content and shares the room left.
+   *     `minWidth`: how narrow a resize, or a narrow box, can make it once resized (40). `fixed`: it keeps its width (`width`, else its content's) and a
+   *     resize beside it moves it instead: the handle resizes the nearest columns that aren't fixed on either side.
    * - `rows`: the rows, for a table without groups. Or
    * - `groups`: [{ key, label, rows, sub?, tone?, info? }], each a collapsible section with a header row showing its row
    *     count. `tone` puts a coloured dot before the label (any `data-tone`); `info` is InfoTip text about the group.
@@ -32,13 +39,23 @@
    * - `rowMenu(row)`: context menu items for a row (see contextMenu), with a ⋯ button in a last column. `rowLabel(row)`
    *     names the row for both.
    * - `label`: the table's accessible name. `emptyGroup`: the text in an open group with no rows.
+   * - `resizable`: a hairline handle between each two columns, from the header down to the bottom of the table's box:
+   *     drag it, or focus it and use ←/→ (Shift for bigger steps). It moves only that edge: one of the two columns
+   *     grows as much as the other shrinks (a `fixed` column between moves instead), so no other column moves. A
+   *     double-click or Enter puts every column back to its own width.
+   * - `widths` (bindable): { [column key]: weight }, set by resizing (or restored by the app): every column that isn't
+   *     fixed, by its width in px at the time. They are proportions: the columns keep them as the table's box grows or
+   *     shrinks, each down to its `minWidth` (past which the table scrolls sideways), and cut off content that doesn't
+   *     fit. Until it is set, columns fit their content. `{}` puts every column back.
+   * - `oncolumnresize(widths)`: called once when a drag or key press ends (or the widths are reset), to save them.
    *
    * Keyboard: the sort and group buttons are ordinary buttons. Selectable rows take Tab, Enter and Space. Shift+F10 or
-   * the Menu key opens a row's menu, as does its ⋯ button.
+   * the Menu key opens a row's menu, as does its ⋯ button. Resize handles are focusable separators (see Splitter).
    */
   import Icon from './Icon.svelte'
   import InfoTip from './InfoTip.svelte'
   import MenuButton from './menu/MenuButton.svelte'
+  import Splitter from './Splitter.svelte'
   import { contextMenu } from '../lib/menu.svelte.js'
   import { announce } from '../lib/announce.js'
   import { scrollFade } from '../lib/scroll-fade.js'
@@ -57,6 +74,9 @@
    * @property {boolean} [desc] sorts descending first
    * @property {(row: any) => string | number} [sortValue] makes the column sortable
    * @property {(row: any) => unknown} [value] the cell's text when there is no `cell` snippet
+   * @property {number} [width] starting width in px
+   * @property {number} [minWidth] the narrowest a drag makes it, in px (40)
+   * @property {boolean} [fixed] keeps its width: a resize beside it moves it
    *
    * @typedef {object} Group
    * @property {string} key
@@ -80,6 +100,9 @@
    * @property {(row: any) => string} [rowLabel]
    * @property {string} [label]
    * @property {string} [emptyGroup]
+   * @property {boolean} [resizable]
+   * @property {Record<string, number>} [widths] bindable
+   * @property {(widths: Record<string, number>) => void} [oncolumnresize]
    */
   /** @type {Props & Omit<import('svelte/elements').HTMLAttributes<HTMLDivElement>, keyof Props>} */
   let {
@@ -96,12 +119,92 @@
     rowLabel = (row) => String(key(row)),
     label = undefined,
     emptyGroup = 'Nothing here.',
+    resizable = false,
+    widths = $bindable({}),
+    oncolumnresize = undefined,
     class: className,
     ...rest
   } = $props()
 
   const grouped = $derived(Boolean(groups))
+
+  // ----- column widths -----
+  // The table is a grid (its rows subgrids), so each column is a track. Until a column is resized, one without a
+  // `width` sizes to its content and shares the room left (as a table would); a `shrink` or `fixed` one is as wide as
+  // its content. Resizing gives every column that isn't fixed a weight (`widths`): an fr track, so they keep their
+  // proportions as the table's box grows or shrinks, down to their `minWidth`, past which the table scrolls sideways.
+  // When no track can take the room left, an empty one after them does, so the rows still reach the edge.
+  const minOf = (column) => column.minWidth ?? 40
+  const trackOf = (c) => {
+    if (!c.fixed && widths[c.key] != null) return `minmax(${minOf(c)}px, ${widths[c.key]}fr)`
+    if (c.width != null) return `${c.width}px`
+    return c.shrink || c.fixed ? 'max-content' : 'minmax(min-content, auto)'
+  }
+  const sized = (c) => (!c.fixed && widths[c.key] != null) || c.width != null
+  const flexible = (c) => (!c.fixed && widths[c.key] != null) || (c.width == null && !c.shrink && !c.fixed)
+  const tracks = $derived(
+    [...columns.map(trackOf), columns.some(flexible) ? '' : 'minmax(0, 1fr)', rowMenu ? 'max-content' : ''].join(' '),
+  )
   const span = $derived(columns.length + (rowMenu ? 1 : 0))
+
+  // A handle sits on a column's right edge and moves only that edge: the nearest column on its left that isn't `fixed`
+  // grows as much as the nearest one on its right shrinks, and fixed columns between them keep their width and slide
+  // along, so nothing else moves. When a resize starts (or the handle takes the focus, for its value) the columns are
+  // read off their headers, and the weights become their widths in px, so the drag follows the pointer exactly.
+  const edges = $derived(
+    columns.map((_, i) => {
+      if (!resizable) return null
+      const l = columns.findLastIndex((c, j) => j <= i && !c.fixed)
+      const r = columns.findIndex((c, j) => j > i && !c.fixed)
+      return l >= 0 && r >= 0 ? { left: columns[l], right: columns[r], l, r } : null
+    }),
+  )
+  let start = $state(/** @type {{ base: Record<string, number>, pair: number } | null} */ (null))
+  function prepare(edge, e) {
+    const cells = e.currentTarget.closest('tr').children
+    /** @type {Record<string, number>} */
+    const base = {}
+    columns.forEach((c, j) => {
+      if (!c.fixed) base[c.key] = Math.round(cells[j].getBoundingClientRect().width * 10) / 10
+    })
+    // Already weighted: the same proportions, restated in px (nothing moves).
+    if (Object.keys(widths).length) widths = base
+    start = { base, pair: base[edge.left.key] + base[edge.right.key] }
+  }
+  const resizeTo = (edge, w) => (widths = { ...start.base, [edge.left.key]: w, [edge.right.key]: start.pair - w })
+  function resetWidths() {
+    widths = {}
+    oncolumnresize?.(widths)
+  }
+
+  // Each edge's hairline is drawn on a whole device pixel (and a whole number of them wide): the columns' edges fall
+  // between pixels, where a 1px line would be smeared over two. Kept up as the headers change size.
+  /** @type {HTMLTableElement} */
+  let tableEl
+  /** @type {ResizeObserver | undefined} */
+  let edgeObserver
+  function snapEdges() {
+    if (!tableEl) return
+    const dpr = devicePixelRatio || 1
+    tableEl.style.setProperty('--hair', `${Math.max(1, Math.round(dpr)) / dpr}px`)
+    for (const handle of tableEl.querySelectorAll(':scope > thead .col-handle')) {
+      const x = handle.parentElement.getBoundingClientRect().right * dpr
+      handle.style.setProperty('--snap', `${(Math.round(x) - x) / dpr}px`)
+    }
+  }
+  function observeEdge(th) {
+    edgeObserver ??= new ResizeObserver(snapEdges)
+    edgeObserver.observe(th)
+    return () => edgeObserver.unobserve(th)
+  }
+
+  // The handles reach down to the bottom of the scroller's visible box, so a column can be resized from any row.
+  let viewHeight = $state(0)
+  function trackHeight(el) {
+    const ro = new ResizeObserver(() => (viewHeight = el.clientHeight))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }
 
   const list = $derived(groups ?? [{ key: '', label: '', rows }])
 
@@ -143,14 +246,17 @@
 </script>
 
 <div class={['table-card', className]} {...rest}>
-  <div class="table-scroll" {@attach scrollFade()}>
-    <table aria-label={label}>
+  <div class="table-scroll" style:--view-h={resizable && viewHeight ? `${viewHeight}px` : undefined} {@attach scrollFade()} {@attach resizable && trackHeight}>
+    <table aria-label={label} bind:this={tableEl} class:resizable style:grid-template-columns={tracks}>
       <thead>
         <tr>
-          {#each columns as column (column.key)}
+          {#each columns as column, i (column.key)}
             {@const active = sort?.key === column.key && column.sortValue}
+            {@const edge = edges[i]}
             <th
               scope="col"
+              class:sized={sized(column)}
+              {@attach resizable && observeEdge}
               class:num={column.num}
               class:center={column.center}
               class:shrink={column.shrink}
@@ -158,15 +264,31 @@
             >
               {#if column.sortValue}
                 <button type="button" class="sort" {@attach tooltip(`Sort by ${(column.title ?? column.label).toLowerCase()}`)} onclick={() => sortBy(column)}>
-                  <span class:sr-only={column.hideLabel}>{column.label}</span>
-                  {#if active}<span class="caret" class:up={sort.dir > 0}><Icon name="caretDown" size="sm" /></span>{/if}
+                  <span class="label" class:sr-only={column.hideLabel}>{column.label}</span>
+                  <span class="dir" class:shown={active} aria-hidden="true"><Icon name={active && sort.dir > 0 ? 'arrowUp' : 'arrowDown'} size="sm" /></span>
                 </button>
               {:else}
                 <span class="head" class:sr-only={column.hideLabel}>{column.label}</span>
               {/if}
+              {#if edge}
+                <Splitter
+                  class="col-handle"
+                  side="start"
+                  value={widths[edge.left.key] ?? start?.base[edge.left.key] ?? 0}
+                  min={minOf(edge.left)}
+                  max={(start?.pair ?? Infinity) - minOf(edge.right)}
+                  label="Resize the {(edge.left.title ?? edge.left.label).toLowerCase()} and {(edge.right.title ?? edge.right.label).toLowerCase()} columns"
+                  onfocus={(e) => prepare(edge, e)}
+                  onpointerdowncapture={(e) => prepare(edge, e)}
+                  onkeydowncapture={(e) => prepare(edge, e)}
+                  oninput={(w) => resizeTo(edge, w)}
+                  onchange={() => oncolumnresize?.(widths)}
+                  onreset={resetWidths}
+                />
+              {/if}
             </th>
           {/each}
-          {#if rowMenu}<th scope="col" class="shrink"><span class="sr-only">Actions</span></th>{/if}
+          {#if rowMenu}<th scope="col" class="shrink actions"><span class="sr-only">Actions</span></th>{/if}
         </tr>
       </thead>
       {#each list as group (group.key)}
@@ -208,6 +330,7 @@
                     class:center={column.center}
                     class:shrink={column.shrink}
                     class:row-head={column.header}
+                    class:sized={sized(column)}
                   >
                     {#if cell}{@render cell(row, column)}{:else}{column.value?.(row) ?? ''}{/if}
                   </svelte:element>
@@ -250,18 +373,34 @@
     overscroll-behavior-x: contain;
     scroll-padding-top: 37px;
   }
+  /* A grid whose tracks are the columns (grid-template-columns is set from them), with every section and row a
+     subgrid across all of them, so a row is one box: it carries the hairline and the hover fill. At least as wide as
+     its columns' content, so a narrow box scrolls sideways rather than squeezing it. */
   table {
+    display: grid;
     width: 100%;
-    border-collapse: collapse;
+    min-width: min-content;
     font-size: 13px;
     color: var(--fg-2);
+  }
+  thead,
+  tbody,
+  tr {
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+  }
+  tr {
+    border-bottom: 1px solid var(--line);
+  }
+  tbody:last-child tr:last-child {
+    border-bottom: 0;
   }
   th,
   td {
     padding: 8px 12px;
-    border-bottom: 1px solid var(--line);
     text-align: left;
-    vertical-align: middle;
+    align-content: center;
     font-weight: inherit;
   }
   :is(th, td):first-child {
@@ -270,18 +409,18 @@
   :is(th, td):last-child {
     padding-right: 16px;
   }
-  tbody:last-child tr:last-child :is(th, td) {
-    border-bottom: 0;
-  }
 
   /* ----- header ----- */
-  thead th {
+  thead {
     position: sticky;
     top: 0;
     z-index: var(--z-sticky);
-    height: 36px;
-    padding-block: 0;
     background: var(--surface);
+  }
+  thead th {
+    position: relative;
+    min-height: 36px;
+    padding-block: 0;
     font-size: 12px;
     font-weight: var(--w-medium);
     color: var(--muted);
@@ -298,6 +437,20 @@
     white-space: nowrap;
     transition: color var(--dur) var(--ease-out);
   }
+  /* A header narrower than its label cuts it off. */
+  .sort {
+    max-width: 100%;
+  }
+  .label {
+    min-width: 0;
+    overflow: clip;
+    text-overflow: ellipsis;
+  }
+  .head {
+    display: block;
+    overflow: clip;
+    text-overflow: ellipsis;
+  }
   .sort:hover {
     color: var(--fg-2);
   }
@@ -312,12 +465,60 @@
   th.num .sort {
     flex-direction: row-reverse;
   }
-  .caret {
+  /* The sort arrow's room is kept while it is hidden, so sorting by a column doesn't widen it. */
+  .dir {
     display: inline-flex;
+    flex: none;
     color: var(--muted);
+    visibility: hidden;
   }
-  .caret.up {
-    rotate: 180deg;
+  .dir.shown {
+    visibility: visible;
+  }
+
+  /* ----- widths ----- */
+  /* A column with a set width or weight cuts off what doesn't fit in its cells. */
+  .sized {
+    min-width: 0;
+  }
+  :is(tbody th, td).sized {
+    overflow: clip;
+    text-overflow: ellipsis;
+  }
+  /* The handles are as tall as the scroller's box (a whole pixel count) and may reach a fraction of a pixel past the
+     table's end; clipped to the table, they can't make it scroll (clip, unlike hidden, keeps the header sticky). */
+  table.resizable {
+    overflow: clip;
+  }
+  /* The handle straddles the edge between two columns, above the next header (it is raised over its siblings) and
+     down over the rows to the bottom of the visible box, with a hairline along the edge. */
+  thead :global(.col-handle) {
+    position: absolute;
+    top: 0;
+    right: -6px;
+    height: var(--view-h, 100%);
+    margin: 0;
+  }
+  /* The resting hairline and the accent one (on hover and while dragging, over it) sit on the edge, moved onto the
+     nearest device pixel (--snap, --hair: set from script). */
+  thead :global(.col-handle)::before,
+  thead :global(.col-handle)::after {
+    left: auto;
+    right: calc(50% - var(--snap, 0px));
+    width: var(--hair, 1px);
+    translate: none;
+  }
+  /* Fainter than a row's hairline: the column edges are there to find, not to divide the rows into cells. */
+  thead :global(.col-handle)::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    background: color-mix(in srgb, var(--line) 50%, transparent);
+  }
+  @media (prefers-contrast: more) {
+    thead :global(.col-handle)::before {
+      background: var(--line);
+    }
   }
 
   /* ----- cells ----- */
@@ -331,7 +532,6 @@
     text-align: center;
   }
   .shrink {
-    width: 1%;
     white-space: nowrap;
   }
   .row-head {
@@ -339,7 +539,11 @@
     font-weight: var(--w-medium);
     white-space: nowrap;
   }
+  /* The last track, after the one left empty when every column has a width. */
   .actions {
+    grid-column: -2;
+  }
+  td.actions {
     padding-block: 0;
   }
 
@@ -364,6 +568,10 @@
   }
 
   /* ----- groups ----- */
+  .group-row th,
+  .empty-row td {
+    grid-column: 1 / -1;
+  }
   .group-row th {
     padding: 0;
     background: var(--fill-1);

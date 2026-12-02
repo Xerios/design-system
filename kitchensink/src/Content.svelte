@@ -45,6 +45,7 @@
     info: `Everyone on the ${team} team.`,
   }))
   let sort = $state(/** @type {{ key: string, dir: number } | null} */ ({ key: 'commits', dir: -1 }))
+  let widths = $state(/** @type {Record<string, number>} */ ({}))
   let open = $state(true)
   let width = $state(260)
   let picked = $state('starred')
@@ -123,18 +124,34 @@
 </script>
 
 <Section id="content" title="Content" intro="Containers and data: sections that fold, tables that sort and group, panels that resize.">
-  <Demo label="Table" description="Sortable columns, groups, and a row menu (right-click a row)." wide>
-    <div class="full">
-      <Table
-        label="People"
-        columns={COLUMNS}
-        groups={GROUPS}
-        key={(/** @type {Person} */ p) => p.id}
-        bind:sort
-        rowLabel={(/** @type {Person} */ p) => p.name}
-        rowMenu={(/** @type {Person} */ p) => [{ label: `Message ${p.name.split(' ')[0]}` }, { separator: true }, { label: 'Remove', danger: true }]}
-      />
-    </div>
+  <Demo label="Table" description="Sortable columns, groups, a row menu (right-click a row) and resizable columns." wide>
+    <Case label="Groups, sorting and a row menu">
+      <div class="full">
+        <Table
+          label="People"
+          columns={COLUMNS}
+          groups={GROUPS}
+          key={(/** @type {Person} */ p) => p.id}
+          bind:sort
+          rowLabel={(/** @type {Person} */ p) => p.name}
+          rowMenu={(/** @type {Person} */ p) => [{ label: `Message ${p.name.split(' ')[0]}` }, { separator: true }, { label: 'Remove', danger: true }]}
+        />
+      </div>
+    </Case>
+    <Case label="Resizable columns: drag an edge (from any row), or focus it and use ←/→; a double-click resets it. Commits is fixed: it moves">
+      <div class="full">
+        <Table
+          label="People by name"
+          columns={COLUMNS.map((c) => (c.key === 'commits' ? { ...c, fixed: true } : c))}
+          rows={PEOPLE}
+          key={(/** @type {Person} */ p) => p.id}
+          resizable
+          bind:widths
+          rowLabel={(/** @type {Person} */ p) => p.name}
+          rowMenu={(/** @type {Person} */ p) => [{ label: `Message ${p.name.split(' ')[0]}` }]}
+        />
+      </div>
+    </Case>
   </Demo>
   <Demo label="Collapsible" description="Bindable, with a count and an ⓘ.">
     <div class="full">

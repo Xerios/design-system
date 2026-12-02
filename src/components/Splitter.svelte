@@ -1,9 +1,9 @@
 <script>
-  import { tooltip } from '../lib/tooltip.js'
   /**
    * Vertical drag handle that resizes the panel beside it. `side` says where that panel is:
    * "end" (right of the handle, so dragging left makes it wider) or "start".
-   * Keyboard: ←/→ resize (Shift for bigger steps), Home/End go to the limits, Enter or double-click resets.
+   * Keyboard: ←/→ resize (Shift for bigger steps), Home/End go to the limits, Enter or double-click resets: to
+   * `defaultValue`, or through `onreset` when the reset isn't a number (back to a natural width, say).
    * The width is reported live through `oninput` while dragging and committed once through `onchange`
    * (so a drag is one saved preference, not hundreds). Other attributes (class…) and attachments go to the handle.
    *
@@ -11,14 +11,15 @@
    * @property {number} value
    * @property {number} [min]
    * @property {number} [max]
-   * @property {number} defaultValue
+   * @property {number} [defaultValue]
    * @property {'start' | 'end'} [side]
    * @property {string} [label]
    * @property {(width: number) => void} [oninput]
    * @property {(width: number) => void} [onchange]
+   * @property {() => void} [onreset] called on Enter or double-click instead of setting `defaultValue`
    */
   /** @type {Props & Omit<import('svelte/elements').HTMLAttributes<HTMLDivElement>, keyof Props>} */
-  let { value, min = 240, max = 1200, defaultValue, side = 'end', label = 'Resize panel', oninput, onchange, class: className, ...rest } = $props()
+  let { value, min = 240, max = 1200, defaultValue, side = 'end', label = 'Resize panel', oninput, onchange, onreset, class: className, ...rest } = $props()
 
   let dragging = $state(false)
   // While dragging, the whole page shows the resize cursor and text doesn't get selected.
@@ -55,6 +56,7 @@
     dragging = false
     if (moved) onchange?.(last)
   }
+  const reset = () => (onreset ? onreset() : defaultValue != null && set(defaultValue))
   const set = (v) => {
     const next = clamp(v)
     oninput?.(next)
@@ -68,7 +70,7 @@
       ArrowRight: () => set(now + step * grow),
       Home: () => set(min),
       End: () => set(max),
-      Enter: () => set(defaultValue),
+      Enter: reset,
     }
     if (map[e.key]) {
       e.preventDefault()
@@ -90,12 +92,11 @@
   aria-valuemin={min}
   aria-valuemax={max}
   tabindex="0"
-  {@attach tooltip('Drag to resize, or double-click to reset')}
   onpointerdown={down}
   onpointermove={move}
   onpointerup={up}
   onpointercancel={up}
-  ondblclick={() => set(defaultValue)}
+  ondblclick={reset}
   onkeydown={key}
 ></div>
 
