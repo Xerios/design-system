@@ -210,9 +210,6 @@ export function periodPresets() {
     { value: 'last-7d', label: 'Last 7 days' },
     { value: 'last-30d', label: 'Last 30 days' },
     { value: 'last-3m', label: 'Last 3 months' },
-    { value: 'this-month', label: 'This month' },
-    { value: 'previous-month', label: 'Last month' },
-    { value: 'this-year', label: 'This year' },
   ]
 }
 

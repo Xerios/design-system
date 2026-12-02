@@ -28,7 +28,7 @@
    *     or a calendar; the value is a relative id ('-3d') or an ISO day, relativeDay(value) turns either into a day.
    *     Conditions default to ['after', 'before'].
    *   'period': a span of days: a ready-made period from `presets` ([{ value, label }], default periodPresets() in
-   *     lib/dates.js: Today, Yesterday, Last 7 days … This year), stored by id ('last-7d') so a saved filter keeps its
+   *     lib/dates.js: Today, Yesterday, Last 7 days, 30 days, 3 months), stored by id ('last-7d') so a saved filter keeps its
    *     meaning days later, or "Custom range", last, which opens a calendar for two presses; that value is [from, to]
    *     (ISO days). periodRange(value) turns either into [from, to]. Conditions default to ['within', 'not within'].
    *   'text': words typed into a TagInput (Enter or a comma adds one); the value is an array of strings, applied as each

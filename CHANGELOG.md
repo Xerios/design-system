@@ -23,7 +23,7 @@ patch. Breaking entries are marked **Breaking** and say what to change in an app
 - `--scheme-inverse` token: the other theme's `color-scheme` (`dark` on the light theme, `light` on the dark one), for
   a part drawn inverted.
 - `FilterBar`: `kind: 'period'` fields filter by a span of days: ready-made periods (Today, Yesterday, Last 7 days,
-  Last 30 days, Last 3 months, This month, Last month, This year, or your own `presets`) stored by id (`'last-7d'`),
+  Last 30 days, Last 3 months, or your own `presets`) stored by id (`'last-7d'`),
   so a saved filter still means "the last 7 days" when it is loaded days later, and "Custom range" last, which opens a
   calendar beside the list for two presses (the value is then `[from, to]`). Conditions default to within / not within.
 - `periodRange(value)` and `periodPresets()` (lib/dates.js): the `[from, to]` days a period id (`'today'`,
