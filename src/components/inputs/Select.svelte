@@ -153,9 +153,10 @@
   // Whether the keyboard is moving through the list (its row then shows the keyed ring, css/atoms.css); the pointer
   // moving over the list turns it off again.
   let keyboard = $state(false)
-  // The pointer is over the list but not on an option (a heading, a separator, the padding): no row is lit there, as
-  // the last one it was on would look as if it were still under it. The keyboard's row is kept, and lit again by the
-  // next key or the pointer coming back onto a row.
+  // The pointer is not on an option: over a heading, a separator or the padding, or off the list (out of it, or never
+  // on it since the list opened by a press). No row is lit then, as the last one it was on would look as if it were
+  // still under it, and no detail card shows. The keyboard's row is kept, and lit again by the next key or the pointer
+  // coming back onto a row.
   let offRow = $state(false)
   const lit = $derived(keyboard || !offRow)
   const overList = (/** @type {PointerEvent} */ e) => {
@@ -166,7 +167,7 @@
   async function show(byKeyboard = false) {
     if (disabled || loading || !options.length) return
     keyboard = byKeyboard
-    offRow = false
+    offRow = !byKeyboard
     query = ''
     active = Math.max(0, options.indexOf(current))
     open = true
@@ -342,6 +343,7 @@
           onkeydown={searchable ? undefined : onListKey}
           onmousedown={searchable ? (e) => e.preventDefault() : undefined}
           onpointermove={overList}
+          onpointerleave={() => (offRow = true)}
         >
         {#each sections as sec, si (si)}
           {#if sec.group}

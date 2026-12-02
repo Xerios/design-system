@@ -147,6 +147,11 @@ patch. Breaking entries are marked **Breaking** and say what to change in an app
 
 ### Fixed
 
+- `SideTip` (and `Select`'s and `OptionList`'s detail cards): moving the pointer off the list no longer logs a
+  `derived_inert` warning as the card fades out.
+- `Select` and `OptionList`: a row stays lit only while the pointer or the keyboard is on it. Moving the pointer out of
+  the list, or opening a `Select` with a press and not moving onto it, no longer leaves a row lit with its detail card
+  showing.
 - `tooltip`: the arrow joins the tip's border cleanly, without a notch on either side of it, and is a little larger
   and sharper.
 - `tooltip`: a button's tip no longer opens when the focus comes back to it without the keyboard, as when a `Drawer`

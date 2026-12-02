@@ -46,12 +46,17 @@
 
   // Moving to another item moves the card; it stays the same node in the top layer (joining a modal dialog around it).
   const item = () => (typeof target === 'string' ? document.getElementById(target) : target)
+  // What the card grows out of and shrinks back into, kept from the last placement: the fade-out runs after the host
+  // has dropped the card, when its props (derived from the host's state) can no longer be read.
+  /** @type {HTMLElement | null} */
+  let origin = null
 
   /** Attachment: places the card beside the list, level with the item; again when either moves or the card resizes. */
   function place(/** @type {HTMLElement} */ tip) {
     // Read here, so the card moves to the next item when the host points it there.
     const el = item()
     const box = beside ?? el
+    origin = el ?? beside
     if (!el || !box) return
     const update = () => {
       const r = el.getBoundingClientRect()
@@ -91,7 +96,7 @@
   }
 </script>
 
-<div class={['side-tip', className]} role="tooltip" data-floating {...rest} {@attach topLayer(untrack(() => beside ?? item()))} {@attach place} transition:pop={{ from: item() ?? beside }}>
+<div class={['side-tip', className]} role="tooltip" data-floating {...rest} {@attach topLayer(untrack(() => beside ?? item()))} {@attach place} transition:pop={{ from: origin ?? item() ?? beside }}>
   <div class="content">
     {#if title}<strong class="title">{title}</strong>{/if}
     {#if text}<p>{text}</p>{/if}

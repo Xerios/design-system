@@ -289,9 +289,9 @@
   // Whether the keyboard is moving through the list (its row then shows the keyed ring); the pointer moving over the
   // list turns it off, and tabbing onto the list turns it on.
   let keyboard = $state(false)
-  // The pointer is over the list but not on an option (a heading, a separator, the padding): no row is lit there, as
-  // the last one it was on would look as if it were still under it. The keyboard's row is kept, and lit again by the
-  // next key or the pointer coming back onto a row.
+  // The pointer is over the list but not on an option (a heading, a separator, the padding), or off the list: no row is
+  // lit then, as the last one it was on would look as if it were still under it. The keyboard's row is kept, and lit
+  // again by the next key or the pointer coming back onto a row.
   let offRow = $state(false)
   const lit = $derived(keyboard || !offRow)
   const overList = (/** @type {PointerEvent} */ e) => {
@@ -401,6 +401,7 @@
       aria-activedescendant={searchable ? undefined : activeId}
       onkeydown={searchable ? undefined : onkeydown}
       onpointermove={overList}
+      onpointerleave={() => (offRow = true)}
       {@attach searchable ? null : focusIn}
     >
       {#each top as o, i (o.value)}{@render row(o, i)}{/each}
