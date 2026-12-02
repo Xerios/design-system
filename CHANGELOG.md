@@ -7,6 +7,8 @@ patch. Breaking entries are marked **Breaking** and say what to change in an app
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-02
+
 ### Added
 
 - `ErrorMessage`: `tip`, a red ⊗ button with the message in a bubble on it (over it; where there is no room above,
@@ -497,7 +499,8 @@ patch. Breaking entries are marked **Breaking** and say what to change in an app
 First release: theme tokens, global CSS (`base`, `effects`, `atoms`), the components listed in the README and the
 `lib/` helpers.
 
-[Unreleased]: https://github.com/Xerios/design-system/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/Xerios/design-system/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/Xerios/design-system/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/Xerios/design-system/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/Xerios/design-system/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Xerios/design-system/compare/v0.1.6...v0.2.0
