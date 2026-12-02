@@ -1,6 +1,7 @@
 <script>
   import Icon from './Icon.svelte'
   import { fly, durations } from '../lib/motion.js'
+  import { addAnchorName, cssTime } from '../lib/dom.js'
   /**
    * One line of error text. Draws nothing while `message` is empty, so it can stay in the markup. Inline, it is an alert
    * (role="alert"): read out as it appears, for a failure no field owns. Floating or as a tip, it is not: the field
@@ -9,13 +10,18 @@
    * at once.
    *
    *   <ErrorMessage message={failure} />            inline: next to a form's buttons, or where no single control is at fault
-   *   <ErrorMessage tip message={error} />          a red ⚠ where it stands (after a field's label), the message in a bubble on it
+   *   <ErrorMessage tip message={error} />          a red ⊗ where it stands (after a field's label), the message in a bubble on it
    *   <ErrorMessage floating message={error} />     a bubble under its control, with a button to dismiss it
    *
-   * tip: a red warning icon, a button, with the message in a red bubble pointing at it: over it, under it where there is
-   * no room. The bubble shows as the message arrives; its ✕ (or Esc, or the icon) hides it, and the icon shows it again.
-   * A new message shows it again too. The fields (TextField, TextArea, Select, TagInput, DateField, DateRangeSelect) put
-   * one after their label through FieldLabel's `error`, so a dismissed message is always one press away.
+   * The icon is a ⊗ (an x in a circle) in all three, so beside a field's label it can't be taken for InfoTip's ⓘ.
+   * tip: a red ⊗, a button, with the message in a red bubble pointing at it: over it, and where there is no room above,
+   * under the field it belongs to (the parent of the `.field-head` row it stands in; under the icon itself outside one),
+   * so the bubble never covers the field's control. The bubble shows as the message arrives; its ✕ (or Esc, or the
+   * icon) hides it, and the icon shows it again. A new message shows it again too. Once dismissed, resting the pointer
+   * on the icon for --delay-tip shows the bubble until the pointer leaves the icon and the bubble (a press on the icon
+   * then keeps it open). The bubble isn't drawn while the icon is scrolled out of view, or where it has no room on
+   * either side. The fields (TextField, TextArea, Select, TagInput, DateField, DateRangeSelect) put one after their
+   * label through FieldLabel's `error`, so a dismissed message is always one press away.
    * floating: a red bubble with an arrow, hanging under the nearest positioned ancestor (the control), over what follows,
    * so nothing shifts when it appears. Dismissing hides it until the message changes; the control keeps its invalid
    * style. FieldLabel falls back to it for a field whose label is hidden.
@@ -50,12 +56,68 @@
   let side = $state('down')
   /** @type {HTMLButtonElement | undefined} */
   let icon = $state()
-  /** The ⚠ glyph inside it, which the bubble and its arrow are anchored to (not the 24px button around it). */
+  /** The ⊗ glyph inside it, which the bubble and its arrow are anchored to (not the 24px button around it). */
   /** @type {HTMLSpanElement | undefined} */
   let glyph = $state()
+  /** Shown by the pointer resting on the ⊗ while the message is dismissed; gone when the pointer leaves the tip.
+      A new message resets it. */
+  let peek = $derived.by(() => {
+    void message
+    return false
+  })
+  let peekTimer = 0
+  /** Whether the tip's bubble is open: not dismissed, or peeked at. */
+  const open = $derived(!dismissed || peek)
+  /** False while the ⊗ is (mostly) scrolled out of view: the bubble then isn't drawn, rather than hanging on with
+      nothing to point at. */
+  let inView = $state(true)
+
+  /** The pointer reaching the tip (the ⊗, or the bubble it holds): while the message is dismissed, its bubble shows
+   *  once the pointer has rested there for --delay-tip, as a tooltip does. @param {PointerEvent} e */
+  function enter(e) {
+    clearTimeout(peekTimer)
+    if (e.pointerType === 'touch' || !dismissed || peek || !icon) return
+    peekTimer = window.setTimeout(() => (peek = true), cssTime(icon, '--delay-tip'))
+  }
+
+  /** Leaving the tip: a peeked bubble goes after a moment, so the pointer can cross the gap from the ⊗ to it. */
+  function leave() {
+    clearTimeout(peekTimer)
+    if (peek) peekTimer = window.setTimeout(() => (peek = false), durations.short4)
+  }
+
+  /** Keeps `inView` up to date for the ⊗ glyph. @type {import('svelte/attachments').Attachment<HTMLElement>} */
+  const watchView = (node) => {
+    const seen = new IntersectionObserver(([entry]) => (inView = entry.isIntersecting && entry.intersectionRatio >= 0.5), {
+      threshold: 0.5,
+    })
+    seen.observe(node)
+    return () => {
+      seen.disconnect()
+      clearTimeout(peekTimer)
+    }
+  }
+
+  /** What the tip's bubble drops under where there is no room over the ⊗: the field (see `field`), else the ⊗ itself. */
+  let under = $state(anchor)
+
+  /** Names the field the tip belongs to (the parent of its `.field-head` row) as an anchor, so the bubble can go under
+   *  the whole field, never over its control. @type {import('svelte/attachments').Attachment<HTMLElement>} */
+  const field = (node) => {
+    const box = node.closest('.field-head')?.parentElement
+    if (!box) return
+    const name = `--error-field-${uid}`
+    const unname = addAnchorName(box, name)
+    under = name
+    return () => {
+      unname()
+      under = anchor
+    }
+  }
 
   function dismiss() {
     dismissed = true
+    peek = false
     ondismiss?.()
   }
 
@@ -96,11 +158,15 @@
       class={['error-tip', className]}
       data-tone="danger"
       {...rest}
+      {@attach field}
+      onpointerenter={enter}
+      onpointerleave={leave}
       onkeydown={(e) => {
-        if (e.key !== 'Escape' || dismissed) return
+        if (e.key !== 'Escape' || !open) return
         e.preventDefault()
         e.stopPropagation()
         dismissed = true
+        peek = false
         icon?.focus()
       }}
     >
@@ -109,22 +175,26 @@
         type="button"
         class="error-icon"
         aria-label="Error"
-        aria-expanded={!dismissed}
+        aria-expanded={open}
         aria-describedby={id}
         onclick={(e) => {
           // A press on it is its own: it doesn't also reach a <label> or row it sits in.
           e.stopPropagation()
-          dismissed = !dismissed
+          clearTimeout(peekTimer)
+          // Peeked at, a press keeps it open; open, it hides it.
+          dismissed = open && !peek
+          peek = false
         }}
       >
-        <span bind:this={glyph} class="glyph" style:anchor-name={anchor}><Icon name="warning" size="sm" /></span>
+        <span bind:this={glyph} class="glyph" style:anchor-name={anchor} {@attach watchView}><Icon name="xCircle" size="sm" /></span>
       </button>
       {#if id}<span {id} hidden>{message}</span>{/if}
-      {#if !dismissed}
+      {#if open && inView}
         <p
           class="error bubble anchored"
           data-side={side}
           style:position-anchor={anchor}
+          style:--error-under={under}
           {@attach placed}
         >
           <span class="text">{message}</span>
@@ -143,7 +213,7 @@
       in:fly={{ y: -4, duration: durations.short3 }}
       out:fly={{ y: -4, duration: durations.short2 }}
     >
-      <Icon name="warning" size="sm" />
+      <Icon name="xCircle" size="sm" />
       <span class="text">{message}</span>
       {@render close()}
     </p>
@@ -158,7 +228,7 @@
     in:fly={{ y: 0, duration: durations.short3 }}
     out:fly={{ y: 0, duration: 0 }}
   >
-    <Icon name="warning" />
+    <Icon name="xCircle" />
     <span class="text">{message}</span>
   </p>
 {/if}
@@ -179,7 +249,7 @@
     height: 1lh;
   }
 
-  /* The tip: a red ⚠ the size of InfoTip's ⓘ, so it sits in a label's row the same way. */
+  /* The tip: a red ⊗ the size of InfoTip's ⓘ, so it sits in a label's row the same way. */
   .error-tip {
     display: inline-flex;
     flex: none;
@@ -262,19 +332,21 @@
     rotate: 45deg;
   }
 
-  /* The tip's bubble, placed by CSS anchor positioning on its ⚠ glyph, so no scroll box clips it: over the icon, leaning
-     right (the icon's centre 20px in from the bubble's left edge, about where the text starts), under it where there is
-     no room above, and centred on it, 8px in from the window's edges, where leaning right would cross one. It hides while
-     its icon is scrolled out of view. */
+  /* The tip's bubble, placed by CSS anchor positioning on its ⊗ glyph, so no scroll box clips it: over the icon, leaning
+     right (the icon's centre 20px in from the bubble's left edge, about where the text starts), and centred on it, 8px in
+     from the window's edges, where leaning right would cross one. Where there is no room above, it goes under the whole
+     field (--error-under, named by `field`), not under the icon, where it would cover the field's control. It hides
+     while its icon is scrolled out of view (`inView`, and anchors-visible for scroll boxes), and where no placement fits
+     (no-overflow) rather than spilling out of the window. */
   .anchored {
     position: fixed;
     inset: auto auto anchor(top) calc(anchor(center) - var(--space-5) - var(--space-2));
     margin: 0 var(--space-2) var(--space-2);
     position-try-fallbacks:
-      flip-block,
       --error-tip-fit,
-      --error-tip-fit flip-block;
-    position-visibility: anchor-visible;
+      --error-tip-under,
+      --error-tip-under-fit;
+    position-visibility: anchors-visible no-overflow;
   }
   @position-try --error-tip-fit {
     position-area: block-start span-all;
@@ -282,11 +354,21 @@
     inset: auto var(--space-2);
     margin: 0 0 var(--space-2);
   }
+  @position-try --error-tip-under {
+    inset: anchor(var(--error-under) bottom) auto auto calc(anchor(center) - var(--space-5) - var(--space-2));
+    margin: var(--space-2) var(--space-2) 0;
+  }
+  @position-try --error-tip-under-fit {
+    justify-self: anchor-center;
+    inset: anchor(var(--error-under) bottom) var(--space-2) auto;
+    margin: var(--space-2) 0 0;
+  }
   /* Its arrow is anchored to the glyph too, so it points at the glyph's centre even where the bubble is held in from the
      window's edge. A square turned 45° in the 8px gap, its two outer edges outlined. Its widest line (the diagonal its
      outline stops at) lies on the inner edge of the bubble's hairline (8px + 1px from the glyph), so the outline runs
      into the border with no notch and its fill covers that stretch of the border; its point stops about 3px short of
-     the glyph. data-side says which side of the glyph the bubble took. (Not data-arrow: that atom positions its arrow
+     the glyph. data-side says which side of the glyph the bubble took; under it, the arrow sits under the field, in line
+     with the glyph. (Not data-arrow: that atom positions its arrow
      by offsets of its own.) */
   .anchored::before {
     content: '';
@@ -305,7 +387,10 @@
     pointer-events: none;
   }
   .anchored[data-side='up']::before {
-    position-area: block-end span-all;
+    position-area: none;
+    justify-self: auto;
+    inset: anchor(var(--error-under) bottom) auto auto anchor(center);
+    translate: -50% 0;
     margin: 5px 0 0;
     border: 1px solid var(--tone);
     border-right: 0;

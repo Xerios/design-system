@@ -400,7 +400,7 @@
       flip-block,
       flip-inline,
       flip-block flip-inline;
-    position-visibility: anchor-visible;
+    position-visibility: anchors-visible;
     /* A touch to the left of the field, so the list's text lines up under the field's own (mirrored when it flips to
        end at the field's right edge: a flip swaps the inline margins too), and as much wider, so it overhangs the
        field's right edge by the same amount. */

@@ -263,6 +263,9 @@
   --dur-dip: 240ms;
   /* How long a pointer rests on something before it lights up (a splitter's edge), so merely passing over doesn't flash. */
   --delay-intent: 300ms;
+  /* How long the pointer or the keyboard rests on a control before its tooltip shows (lib/tooltip.js); the next control's
+     tip then shows at once, for as long again after one closes. */
+  --delay-tip: 500ms;
 
   /* Layers, lowest to highest. */
   --z-sticky: 10;

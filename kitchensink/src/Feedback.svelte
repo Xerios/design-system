@@ -104,7 +104,7 @@
     <Case label="Inline (an alert)">
       <ErrorMessage message="Couldn't save. The server didn't answer." />
     </Case>
-    <Case label="Tip: a ⚠ with the message on it (a field's label uses it)">
+    <Case label="Tip: a ⊗ with the message on it (a field's label uses it)">
       <div class="tip-room">
         <ErrorMessage tip message="That name is taken." />
       </div>
@@ -172,7 +172,7 @@
     position: relative;
     padding-bottom: 44px;
   }
-  /* Room over the ⚠ for its bubble. */
+  /* Room over the ⊗ for its bubble. */
   .tip-room {
     padding-top: 44px;
   }

@@ -58,6 +58,7 @@ const ICONS = {
   warning: 'regular/warning-circle',
   circleDashed: 'regular/circle-dashed',
   minusCircle: 'regular/minus-circle',
+  xCircle: 'regular/x-circle',
   stop: 'fill/stop-fill',
   stopCircle: 'regular/stop-circle',
   copy: 'regular/copy',

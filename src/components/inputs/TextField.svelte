@@ -7,7 +7,7 @@
   import { invalid } from '../../lib/invalid.js'
   /**
    * Text input with optional search icon and shortcut hint; search fields (type 'search') also get a clear button, and Esc clears them. `compact`: 28px, for toolbars (see SearchField).
-   * error: a message from the app; the field turns red and shows it in a bubble on a red ⚠ after the label (see FieldLabel), which can be dismissed and opened again from the ⚠. Native constraints work the same way:
+   * error: a message from the app; the field turns red and shows it in a bubble on a red ⊗ after the label (see FieldLabel), which can be dismissed and opened again from the ⊗. Native constraints work the same way:
    * pass `required`, `pattern`, `minlength`… (any other attribute goes to the <input>) and the browser's own message
    * shows there once its form is validated (never just for leaving the field). See lib/validity.js, and lib/field-errors.svelte.js
    * for a form's worth of them.

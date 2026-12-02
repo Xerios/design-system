@@ -50,9 +50,10 @@ The kitchen sink is a separate, private app in `kitchensink/` at the repo root (
   pressed, open, chosen and keyboard-highlighted states change the fill, border or raise, never the text colour: a
   brightness step on text the fill already marks is barely seen, but it redraws the glyphs, which reads as a shift.
   Icons may brighten (no text to redraw). A colour change is the indicator only where nothing else changes (a link, a
-  sort header). Muted text is for things you don't press, with two exceptions: the options of a one-of-many choice
+  sort header). Muted text is for things you don't press, with three exceptions: the options of a one-of-many choice
   (`Segmented`, `ButtonGroup`, `RadioGroup`) are `--muted` until hovered, and the chosen one is `--fg`; and an open
-  section's header title (`Collapsible`, a `Table` group) steps back to `--muted` so the content under it leads. One
+  section's header title (`Collapsible`, a `Table` group) steps back to `--muted` so the content under it leads; and an `ActionCard`'s title and labelled actions are
+  `--muted` so its content leads, an action coming up to `--fg` while hovered, pressed, open or busy. One
   control does change its text colour: a filter chip's condition is `--fg-2` between the field and the value (`--fg`,
   they lead), and comes up to `--fg` while hovered, open or keyboard-focused.
 - Suggestions are dashed. Anything proposed but not applied yet (a suggested label, assignee, reply or next step) is a
@@ -70,7 +71,7 @@ The kitchen sink is a separate, private app in `kitchensink/` at the repo root (
   `DateRangeSelect` (one band behind its rows) draw it; follow them for a new one.
 - Text is 13px (12px for secondary and labels, 11px for counts), in px, as are the breakpoints. Text people stop to
   read is 16px at least: tooltips, `SideTip`, error bubbles and inline `ErrorMessage`, `Notice`, `Empty` /
-  `Empty.Error` and `ActionCard`. A box holding text gets
+  `Empty.Error` and `ActionCard`'s content (not its title or buttons). A box holding text gets
   `min-height`, not `height`. Weights `--w-medium` and `--w-semibold`.
   Numbers, counts, dates and code use `--font-data` with `font-variant-numeric: tabular-nums`. Sentence
   case, no uppercase labels.

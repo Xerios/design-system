@@ -11,13 +11,14 @@
    * note: dimmed text after the label (.label-note), read by screen readers as part of the name.
    * info: help text behind an ⓘ after the label (InfoTip, named "About {label}"); the two then sit in a .field-head row.
    * hideLabel: the label is kept for screen readers only; an ⓘ stays visible.
-   * error: the field's error message: a red ⚠ after the label (and the ⓘ), with the message in a bubble on it that can be
-   * dismissed and brought back with the ⚠ (ErrorMessage's `tip`). With the label hidden and no ⓘ there is no row for
+   * error: the field's error message: a red ⊗ after the label (and the ⓘ), with the message in a bubble over it (under
+   * the whole field where there is no room above, never over the control) that can be dismissed and brought back with
+   * the ⊗ (ErrorMessage's `tip`). With the label hidden and no ⓘ there is no row for
    * it, so the message hangs under the field instead (ErrorMessage's `floating`; the field must be positioned).
    * errorId: the message's id, for the control's aria-describedby (lib/invalid.js); `{for}-error` by default.
    * onerrordismiss: runs after the message is dismissed with its ✕ (the fields put the focus back in the control).
    * Other attributes, the class and attachments go to the label element.
-   * Keyboard: the ⓘ is a tab stop and opens its tip on focus (see InfoTip); so is the ⚠, Enter or Space showing or hiding
+   * Keyboard: the ⓘ is a tab stop and opens its tip on focus (see InfoTip); so is the ⊗, Enter or Space showing or hiding
    * its message.
    *
    * @typedef {object} Props
@@ -46,7 +47,7 @@
     class: className,
     ...rest
   } = $props()
-  // A row after the label for the ⓘ and the ⚠, unless the label is hidden and there is nothing else to show in it.
+  // A row after the label for the ⓘ and the ⊗, unless the label is hidden and there is nothing else to show in it.
   const head = $derived(!!info || (!!error && !hideLabel))
 </script>
 

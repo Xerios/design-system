@@ -11,7 +11,7 @@
    *   separator: a RegExp for what splits typed text into tags (default commas and line breaks).
    *   normalize(text): turns typed text into a tag (default: trimmed). Return '' to drop it.
    *   validate(tag): a message when the tag isn't allowed, else ''. A rejected tag stays in the input, with the
-   *     message on the ⚠ after the label, so it can be fixed.
+   *     message on the ⊗ after the label, so it can be fixed.
    * Keyboard: Backspace or ← at the start of the input selects the last tag; ← and → move between tags and back to the
    * input; Backspace or Delete removes the selected tag; Escape clears what is typed; typing goes back to the input.
    * Clicking a tag selects it. Ctrl+Z (⌘Z) undoes the last change to the field, tags and typed text alike, and

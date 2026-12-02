@@ -151,3 +151,19 @@ export function addAnchorName(node, name) {
     else node.style.removeProperty('anchor-name')
   }
 }
+
+/**
+ * A time token (`--delay-tip: 500ms`, or in seconds) as an element sees it, in ms, so script can wait as long as the
+ * styles say (an app's own value included). 0 where it isn't set.
+ *
+ *   setTimeout(show, cssTime(node, '--delay-tip'))
+ *
+ * @param {Element} node
+ * @param {string} name a custom property
+ */
+export function cssTime(node, name) {
+  const value = getComputedStyle(node).getPropertyValue(name).trim()
+  const n = parseFloat(value)
+  if (Number.isNaN(n)) return 0
+  return value.endsWith('ms') ? n : n * 1000
+}

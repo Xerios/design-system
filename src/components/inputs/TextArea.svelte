@@ -3,7 +3,7 @@
    * Multi-line text field matching TextField (Linear's composer): the shared .field-box (faint fill, inset hairline
    * with a lit top edge, 8px corners, accent hairline and ring while focused). Grows with its content up to 40% of the window, then scrolls; resizable.
    * Other props (placeholder, events, autofocus, data-*) go to the <textarea>. Call focus() to jump into it.
-   * error: a message from the app; the field turns red and shows it in a bubble on a red ⚠ after the label (see FieldLabel), which can be dismissed and opened again from the ⚠. Native constraints (`required`,
+   * error: a message from the app; the field turns red and shows it in a bubble on a red ⊗ after the label (see FieldLabel), which can be dismissed and opened again from the ⊗. Native constraints (`required`,
    * `minlength`…) report the browser's own message the same way. See lib/validity.js.
    * info: what the field is for or how to fill it, behind an ⓘ next to the label (see InfoTip).
    * note: dimmed text after the label, such as '(optional)' (see .label-note); screen readers read it as part of the label.

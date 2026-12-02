@@ -186,9 +186,14 @@
   pointer-events: none;
   transition: background-color var(--dur-enter) var(--ease-enter);
 }
-/* A control whose tip the browser opens (interestfor, see lib/tooltip.js): at once, and closed at once, as the others'. */
+/* A control whose tip the browser opens (interestfor, see lib/tooltip.js): after the pointer or focus rests on it for
+   --delay-tip, as the others' (TooltipLayer's `soon`), and closed at once. While a tip is open or has just closed (the
+   layer is .warm), the next one shows at once. */
 [interestfor^='tooltip-layer'] {
-  interest-delay: 0s;
+  interest-delay: var(--delay-tip) 0s;
+}
+:root:has(.tooltip-layer.warm) [interestfor^='tooltip-layer'] {
+  interest-delay-start: 0s;
 }
 .tooltip-layer.pinned {
   pointer-events: auto;
@@ -660,7 +665,7 @@
   font-weight: var(--w-normal);
 }
 
-/* A label with an InfoTip or an error's ⚠ after it (fields' `info` and `error`): the 24px buttons overlap the row's
+/* A label with an InfoTip or an error's ⊗ after it (fields' `info` and `error`): the 24px buttons overlap the row's
    padding so the label row keeps its height. */
 .field-head {
   display: flex;

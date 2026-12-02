@@ -1,7 +1,7 @@
 <script>
   /**
    * The field the date pickers share: a label, a button showing the value for reading ('3–18 Nov', see formatSpan in
-   * lib/dates.js) that opens a panel under it, and the error (on a ⚠ after the label). The panel starts with a box holding the picker's
+   * lib/dates.js) that opens a panel under it, and the error (on a ⊗ after the label). The panel starts with a box holding the picker's
    * typed inputs (DateInput) and a clear button while there is a value; the picker's Calendar follows. DatePicker and
    * DateRangePicker fill it; use those.
    *
@@ -326,7 +326,7 @@
       flip-block,
       flip-inline,
       flip-block flip-inline;
-    position-visibility: anchor-visible;
+    position-visibility: anchors-visible;
     /* A touch to the left of the field, so the panel's content lines up under the field's own (mirrored when it flips
        to end at the field's right edge: a flip swaps the inline margins too), and at least as much wider than it, so it
        overhangs the field's right edge by the same amount. */

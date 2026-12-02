@@ -173,7 +173,7 @@
   {#if title}
     <header class="head">
       <svelte:element this={`h${level}`} class="title" id="{id}-title">
-        {#if icon}<Icon name={icon} />{/if}
+        {#if icon}<Icon name={icon} size="sm" />{/if}
         <span class="title-text">{title}</span>
       </svelte:element>
       {#if hasActions && where === 'head'}{@render toolbar()}{/if}
@@ -221,9 +221,9 @@
     flex: 1;
     min-width: 0;
     margin: 0;
-    font-size: 16px;
+    font-size: 13px;
     font-weight: var(--w-semibold);
-    color: var(--fg);
+    color: var(--muted);
   }
   .title :global(.icon) {
     flex: none;
@@ -273,7 +273,8 @@
     padding-block: calc((28px - 1lh) / 2);
   }
 
-  /* A labelled action: the ghost .icon-btn grown to hold its label, a filled pill only under the pointer. */
+  /* A labelled action: the ghost .icon-btn grown to hold its label, a filled pill only under the pointer. Muted at
+     rest, as the icon-only ones are, so the content leads; clear while hovered, pressed, open or busy. */
   .actions :global(.btn.card-action) {
     min-height: 28px;
     padding: 0 var(--space-2);
@@ -281,17 +282,17 @@
     border-color: transparent;
     background: none;
     box-shadow: none;
-    font-size: 16px;
-    color: var(--fg);
+    font-size: 12px;
+    color: var(--muted);
   }
   .actions :global(.btn.card-action .icon) {
-    color: var(--muted);
+    color: inherit;
+  }
+  .actions :global(.btn.card-action:is(:hover, :active, [aria-expanded='true'], [aria-busy='true']):not(:disabled, [aria-disabled='true']:not([aria-busy='true']))) {
+    color: var(--fg);
   }
   .actions :global(.btn.card-action:hover:not(:disabled, [aria-disabled='true'])) {
     background: var(--control-3);
-  }
-  .actions :global(.btn.card-action:hover:not(:disabled, [aria-disabled='true']) .icon) {
-    color: var(--fg-2);
   }
   .actions :global(.btn.card-action:active:not(:disabled, [aria-disabled='true'])) {
     background: var(--control-4);

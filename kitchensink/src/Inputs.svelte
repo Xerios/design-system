@@ -229,7 +229,7 @@
 <Section
   id="inputs"
   title="Inputs"
-  intro="Every field has a label, an optional ⓘ, and one way of showing its error (the invalid attachment, and a red ⚠ after the label with the message in a bubble on it)."
+  intro="Every field has a label, an optional ⓘ, and one way of showing its error (the invalid attachment, and a red ⊗ after the label with the message in a bubble on it)."
 >
   <Demo label="Text field" description="A labelled input, with an optional ⓘ and an error bubble.">
     <Case label="With an ⓘ">
@@ -633,7 +633,7 @@
     padding: var(--space-3);
     width: 280px;
   }
-  /* Room over a field showing its error for the bubble on its ⚠ (its offset and one line), so the bubble stays inside its
+  /* Room over a field showing its error for the bubble on its ⊗ (its offset and one line), so the bubble stays inside its
      Demo instead of covering the one above it. Lays its fields out as a Case does. */
   .bubble-room {
     display: flex;

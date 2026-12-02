@@ -21,7 +21,9 @@
  * Every tooltip on the page is the one TooltipLayer (components/TooltipLayer.svelte), mounted on first use and refilled
  * and moved to each control in turn. It opens in the top layer, so it shows above modal dialogs, placed by CSS anchor
  * positioning (css/atoms.css): over the control (or under it, with `placement`), on the other side where there is no room, with an arrow pointing at it. It
- * fades in and goes at once. Leaving the control closes it (unless pinned), as do Escape, a press or a scroll anywhere
+ * shows once the pointer or the keyboard has rested on the control for --delay-tip (500ms), and at once while another
+ * tip is open or has just closed (so running along a toolbar doesn't wait at each button). A press with `press` shows
+ * it at once. It fades in and goes at once. Leaving the control closes it (unless pinned), as do Escape, a press or a scroll anywhere
  * on the page, and the control's own list opening (a select's). Hovering a control while its list is open never opens it.
  *
  * On a <button> or <a> the browser does the watching: the control gets `interestfor` pointing at the layer, and the
@@ -34,7 +36,7 @@ import TooltipLayer from '../components/TooltipLayer.svelte'
 
 /**
  * The mounted layer's exports (see TooltipLayer).
- * @typedef {{ show(entry: object): boolean, hide(entry: object): void, close(entry?: object): void, pin(entry: object): void, track(entry: object): () => void }} Layer
+ * @typedef {{ show(entry: object): boolean, soon(entry: object): void, hide(entry: object): void, close(entry?: object): void, pin(entry: object): void, track(entry: object): () => void }} Layer
  */
 /** @type {Layer | null} */
 let layer = null
@@ -78,8 +80,8 @@ export function tooltip(content, { shortcut = null, detail = null, press = null,
     let unwatch
     if (watched(node)) unwatch = tips.track(entry)
     else {
-      const enter = (/** @type {PointerEvent} */ event) => event.pointerType !== 'touch' && tips.show(entry)
-      const focus = () => node.matches(':focus-visible') && tips.show(entry)
+      const enter = (/** @type {PointerEvent} */ event) => event.pointerType !== 'touch' && tips.soon(entry)
+      const focus = () => node.matches(':focus-visible') && tips.soon(entry)
       const leave = () => tips.hide(entry)
       node.addEventListener('pointerenter', enter)
       node.addEventListener('pointerleave', leave)

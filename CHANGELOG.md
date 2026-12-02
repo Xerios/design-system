@@ -9,9 +9,14 @@ patch. Breaking entries are marked **Breaking** and say what to change in an app
 
 ### Added
 
-- `ErrorMessage`: `tip`, a red ⚠ button with the message in a bubble on it (over it, under it where there is no room);
-  its ✕ or Esc hides the bubble and the ⚠ shows it again.
-- `FieldLabel`: `error`, `errorId` and `onerrordismiss`: the field's error as a ⚠ after the label (ErrorMessage's
+- `ErrorMessage`: `tip`, a red ⊗ button with the message in a bubble on it (over it; where there is no room above,
+  under the field it belongs to, so it never covers the field's control); its ✕ or Esc hides the bubble and the ⊗
+  shows it again: pressed, or with the pointer resting on it for `--delay-tip`, until the pointer leaves. The bubble
+  isn't drawn while the ⊗ is scrolled out of view.
+- `Icon`: `xCircle`, an x in a circle (Phosphor's x-circle).
+- `cssTime(node, name)` (lib/dom.js): a time token such as `--delay-tip`, as an element sees it, in ms.
+- `--delay-tip` token (500ms): how long the pointer or the keyboard rests on a control before its tooltip shows.
+- `FieldLabel`: `error`, `errorId` and `onerrordismiss`: the field's error as a ⊗ after the label (ErrorMessage's
   `tip`), or a bubble under the field when the label is hidden.
 - `--scheme-inverse` token: the other theme's `color-scheme` (`dark` on the light theme, `light` on the dark one), for
   a part drawn inverted.
@@ -63,6 +68,12 @@ patch. Breaking entries are marked **Breaking** and say what to change in an app
 
 ### Changed
 
+- `ErrorMessage` (and so every field's error): the icon is a ⊗ (an x in a circle) instead of a ! in a circle, so beside
+  a label it can't be taken for an `InfoTip`'s ⓘ.
+- Tooltips (the `tooltip` attachment, `InfoTip`) no longer show the moment the pointer or focus reaches a control: they
+  wait `--delay-tip` (500ms), so passing over a row of buttons doesn't flash a tip on each. While a tip is open, and
+  for as long again after it closes, the next control's tip shows at once. A press on an `InfoTip` still opens it at
+  once.
 - Hover, pressed, focus and chosen states change at once, with no fade: `.btn`, `.icon-btn`, `.chip-btn`,
   `.label-chip`, `.field-box`, `.data-table` rows, menu items, list options, `Select`, `DateField`, `DateRangeSelect`,
   `TagInput`, `Segmented`, `ButtonGroup`, `RadioGroup`, `Switch`, `Calendar` days, `Table` rows, `Tile`, `FilterChip`,
@@ -71,13 +82,15 @@ patch. Breaking entries are marked **Breaking** and say what to change in an app
 - `SideTip`: 16px text (headings and `small` too), up to 400px wide, with an arrow on the edge facing the list that
   points at the middle of the item it describes. It sits 8px from the list (was 6px).
 - `Empty`, `Empty.Error`: 16px text and an 18px title.
-- `ErrorMessage` (inline): 16px text with a 16px ⚠ (was 12px and 14px), so it reads at the size of a tooltip; upload
+- `ErrorMessage` (inline): 16px text with a 16px ⊗ (was 12px and 14px), so it reads at the size of a tooltip; upload
   components and `DatePicker` / `DateRangePicker` typed-date errors show it.
 - `Notice`: 16px text with a 16px icon (was 12px and 14px), and more padding at the sides.
-- `ActionCard`: 16px title, content and action labels (was 13px, 13px and 12px); the title's icon is 16px.
+- `ActionCard`: its content is 16px (was 13px); the title and the action buttons keep their size.
+- `ActionCard`: the title and the labelled actions are muted at rest, so the content leads; an action comes up to
+  full colour while hovered, pressed, open or busy.
 
-  red ⚠ after the label, with the message in a bubble over it (no longer under the control), so a dismissed message can
-  be opened again from the ⚠. A field with a hidden label (and no ⓘ) keeps the bubble under it.
+  red ⊗ after the label, with the message in a bubble over it (no longer under the control), so a dismissed message can
+  be opened again from the ⊗. A field with a hidden label (and no ⓘ) keeps the bubble under it.
 - `ErrorMessage` (`floating`): the dismiss ✕ has no tooltip, and the bubble's text is 16px, as a tooltip's is, up to
   360px wide.
 - Tooltips (the `tooltip` attachment, `InfoTip`) are drawn in the other theme: dark on the light theme, white on the
