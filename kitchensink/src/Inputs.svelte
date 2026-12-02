@@ -404,12 +404,12 @@
       </div>
       <span class="small muted">Chosen: {topics.join(', ') || 'none'}</span>
     </Case>
-    <Case label="A checkbox tile on its own: its top row toggles it, the field under it doesn't">
+    <Case label="A checkbox tile on its own: a press anywhere checks it (the field too), only its top row unchecks it">
       <div class="one-tile">
         <Tile title="Nightly backups" icon="history" bind:checked={backups}>
           <div class="stack">
             <p>A copy of every database at 02:00.</p>
-            {#if backups}<Select bind:value={keep} options={KEEP} id="ks-keep" label="Keep for" />{/if}
+            <Select bind:value={keep} options={KEEP} id="ks-keep" label="Keep for" />
           </div>
         </Tile>
       </div>

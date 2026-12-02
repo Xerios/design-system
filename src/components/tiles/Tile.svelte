@@ -4,9 +4,10 @@
    * button), a choice (a checkbox on its own, or an option of a TileGroup), or just content. The whole tile answers the
    * pointer, not only its title: the title is the control itself (so it is the control's name, and its content the
    * description), stretched over the tile. Content can be more than text (lists, chips, a figure, even its own buttons
-   * or fields, which stay usable on top of the tile). A checkbox is the exception: only its top row (icon, title, check
-   * mark and the padding round them) toggles it, so working with what is under it can't toggle it by accident; with no
-   * content, the whole tile does.
+   * or fields, which stay usable on top of the tile). A checkbox is the exception: a press anywhere on it checks it (using
+   * a control in its content means you want it on), but only its top row (icon, title, check mark and the padding round
+   * them) unchecks it, so working with what is under it can't turn it off by accident; with no content, the whole tile
+   * toggles it. A press in the content that selects text, or whose default was prevented, leaves it as it is.
    *
    *   <Tile title="Deploy guide" icon="rocket" href="/docs/deploy" cta="Read the guide">From a fresh repo to a live site.</Tile>
    *   <Tile title="Run checks" icon="flask" onclick={run}>Lint, types and tests.</Tile>
@@ -99,11 +100,24 @@
     else if (kind === 'checkbox') checked = !checked
     onclick?.(e)
   }
+
+  // A press in an unchecked checkbox's content (outside its top row) checks it: what is under the title is about the
+  // option being on. Never the other way: only the top row unchecks it. Text being selected, or a control in the
+  // content that prevented the click's default, doesn't count.
+  /** @param {MouseEvent} e */
+  function pressContent(e) {
+    if (kind !== 'checkbox' || on || off || e.defaultPrevented) return
+    const target = /** @type {Element} */ (e.target)
+    if (target.closest?.('.head') || !getSelection()?.isCollapsed) return
+    press(e)
+  }
 </script>
 
 <!-- The state classes go in the class array, not class: directives: next to the spread, Svelte's server output passes a
      $derived's getter to a shorthand class:name (always truthy) instead of its value. -->
-<div class={['tile', className, { horizontal, interactive: kind !== 'static', checkbox: kind === 'checkbox', on, off }]} {...rest}>
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions: a shortcut for the pointer;
+     the keyboard toggles the checkbox with its top row's button. -->
+<div class={['tile', className, { horizontal, interactive: kind !== 'static', checkbox: kind === 'checkbox', on, off }]} {...rest} onclick={pressContent}>
   {#if kind === 'checkbox'}
     <!-- Its top row is the control: icon, title and check mark in one button, laid on the tile's columns. -->
     <button type="button" class="hit head" role="checkbox" aria-checked={on} disabled={off} aria-describedby={body} onclick={press}>
@@ -189,20 +203,26 @@
     background: var(--control-1);
     box-shadow: var(--shadow-btn);
   }
-  /* A checkbox lights up only while its top row, the part that toggles it, is under the pointer. */
-  .interactive:hover:not(.off, .on, .checkbox),
-  .checkbox:not(.off, .on):has(> .head:hover) {
+  /* An unchecked checkbox answers a press anywhere on it (its content checks it too); a checked one only on its top row. */
+  .interactive:hover:not(.off, .on) {
     border-color: var(--line-strong);
   }
-  .interactive:hover:not(.off, .on, .checkbox)::before,
-  .checkbox:not(.off, .on):has(> .head:hover)::before {
+  .interactive:hover:not(.off, .on)::before {
     background: var(--control-2);
   }
-  .interactive:not(.off):has(> .hit:active) {
+  .interactive:not(.off):has(> .hit:active),
+  .checkbox:active:not(.off, .on) {
     translate: 0 1px;
   }
-  .interactive:not(.off):has(> .hit:active)::before {
+  .interactive:not(.off):has(> .hit:active)::before,
+  .checkbox:active:not(.off, .on)::before {
     background: var(--control-3);
+  }
+  .checkbox:not(.off, .on) {
+    cursor: pointer;
+  }
+  .checkbox:not(.off, .on) .body :global(:is(input, textarea, select, [contenteditable])) {
+    cursor: auto;
   }
   .on {
     border-color: var(--accent);
@@ -338,7 +358,7 @@
 
   /* Content sits above the stretched control so its own controls can be used, but lets every other press fall through
      to it. Only where the control is stretched over the whole tile: a plain tile's content, and a checkbox's (outside
-     its control), are ordinary text. */
+     its control, checking it through the tile's own click handler), are ordinary text. */
   .body {
     grid-area: body;
     min-width: 0;

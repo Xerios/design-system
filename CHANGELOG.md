@@ -68,6 +68,9 @@ patch. Breaking entries are marked **Breaking** and say what to change in an app
 
 ### Changed
 
+- `Tile` as a checkbox (on its own or in a `multiple` group): a press in its content, a control there included,
+  now checks it while it is unchecked, and the whole tile lights up under the pointer then. Only its top row unchecks
+  it, as before. A press that selects text, or whose default an inner control prevented, leaves it as it is.
 - `ErrorMessage` (and so every field's error): the icon is a ⊗ (an x in a circle) instead of a ! in a circle, so beside
   a label it can't be taken for an `InfoTip`'s ⓘ.
 - Tooltips (the `tooltip` attachment, `InfoTip`) no longer show the moment the pointer or focus reaches a control: they
