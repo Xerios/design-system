@@ -11,7 +11,7 @@
    *   separator: a RegExp for what splits typed text into tags (default commas and line breaks).
    *   normalize(text): turns typed text into a tag (default: trimmed). Return '' to drop it.
    *   validate(tag): a message when the tag isn't allowed, else ''. A rejected tag stays in the input, with the
-   *     message in a bubble underneath, so it can be fixed.
+   *     message on the ⚠ after the label, so it can be fixed.
    * Keyboard: Backspace or ← at the start of the input selects the last tag; ← and → move between tags and back to the
    * input; Backspace or Delete removes the selected tag; Escape clears what is typed; typing goes back to the input.
    * Clicking a tag selects it. Ctrl+Z (⌘Z) undoes the last change to the field, tags and typed text alike, and
@@ -21,7 +21,6 @@
    */
   import { tick } from 'svelte'
   import Button from '../Button.svelte'
-  import ErrorMessage from '../ErrorMessage.svelte'
   import FieldLabel from './FieldLabel.svelte'
   import { flip, scale, durations } from '../../lib/motion.js'
   import { composing } from '../../lib/dom.js'
@@ -243,7 +242,7 @@
 </script>
 
 <div class="field">
-  <FieldLabel for={id} id="{id}-label" {label} {note} {info} {hideLabel} />
+  <FieldLabel for={id} id="{id}-label" {label} {note} {info} {hideLabel} error={problem} onerrordismiss={() => input?.focus()} />
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   <div bind:this={box} class="box field-box" {onfocusout} onkeydown={onBoxKeydown} onclick={(e) => e.target === e.currentTarget && input.focus()}>
     <ul aria-labelledby="{id}-label">
@@ -279,7 +278,6 @@
     />
   </div>
   <span id="{id}-keys" class="sr-only">Enter or a comma adds what is typed. Backspace selects the last one; Backspace again removes it.</span>
-  <ErrorMessage floating id="{id}-error" message={problem} ondismiss={() => input?.focus()} />
 </div>
 
 <style>

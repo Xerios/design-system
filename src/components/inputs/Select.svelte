@@ -12,7 +12,7 @@
    * ghost: a flat button with no raised edges (for toolbars and dense rows); the default is raised.
    * disabled: shows the value but doesn't open: flat with no fill, a faded caret and the not-allowed cursor (e.g. when
    * there is only one choice).
-   * error: a message from the app; the button turns red (aria-invalid, set by lib/invalid.js) and shows it in a bubble underneath, which can be dismissed.
+   * error: a message from the app; the button turns red (aria-invalid, set by lib/invalid.js) and shows it in a bubble on a red ⚠ after the label (see FieldLabel), which can be dismissed and opened again from the ⚠.
    * info: what the choice is for, behind an ⓘ next to the label (see InfoTip).
    * note: dimmed text after the label, such as '(optional)' (see .label-note); screen readers read it as part of the label.
    * search: 'auto' (default: a ListSearch field at the top of the list when there are more than 8 options), true or
@@ -42,7 +42,6 @@
    *   </Select>
    */
   import { tick } from 'svelte'
-  import ErrorMessage from '../ErrorMessage.svelte'
   import FieldLabel from './FieldLabel.svelte'
   import Shimmer from '../Shimmer.svelte'
   import { tooltip } from '../../lib/tooltip.js'
@@ -268,7 +267,7 @@
 <div class="field">
   <!-- A real label for the trigger button: clicking it activates the button, so it opens the list, as clicking a text
        field's label puts you in the field. -->
-  <FieldLabel for={id} id="{id}-label" {label} {note} {info} {hideLabel} />
+  <FieldLabel for={id} id="{id}-label" {label} {note} {info} {hideLabel} {error} onerrordismiss={() => button?.focus()} />
   <div class="wrap">
     <button
       {id}
@@ -366,7 +365,6 @@
       <SideTip id="{id}-detail" for="{id}-opt-{active}" beside={list} {...plain(described)}>{@render detail?.(described)}</SideTip>
     {/if}
   </div>
-  <ErrorMessage floating id="{id}-error" message={error} ondismiss={() => button?.focus()} />
 </div>
 
 <style>

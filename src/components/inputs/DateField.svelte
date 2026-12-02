@@ -1,7 +1,7 @@
 <script>
   /**
    * The field the date pickers share: a label, a button showing the value for reading ('3–18 Nov', see formatSpan in
-   * lib/dates.js) that opens a panel under it, and the error bubble. The panel starts with a box holding the picker's
+   * lib/dates.js) that opens a panel under it, and the error (on a ⚠ after the label). The panel starts with a box holding the picker's
    * typed inputs (DateInput) and a clear button while there is a value; the picker's Calendar follows. DatePicker and
    * DateRangePicker fill it; use those.
    *
@@ -24,7 +24,6 @@
   import { tick } from 'svelte'
   import Button from '../Button.svelte'
   import Icon from '../Icon.svelte'
-  import ErrorMessage from '../ErrorMessage.svelte'
   import FieldLabel from './FieldLabel.svelte'
   import { invalid } from '../../lib/invalid.js'
   import { topLayer, pressedOutside } from '../../lib/dom.js'
@@ -142,7 +141,7 @@
 <svelte:document onpointerdowncapture={outside} />
 
 <div class="field">
-  <FieldLabel for={id} id="{id}-label" {label} {note} {info} {hideLabel} />
+  <FieldLabel for={id} id="{id}-label" {label} {note} {info} {hideLabel} {error} onerrordismiss={() => button?.focus()} />
   <button
     {id}
     bind:this={button}
@@ -203,7 +202,6 @@
       {@render panel(() => close())}
     </div>
   {/if}
-  <ErrorMessage floating id="{id}-error" message={error} ondismiss={() => button?.focus()} />
 </div>
 
 <style>

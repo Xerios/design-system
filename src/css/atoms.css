@@ -677,7 +677,8 @@
   font-weight: var(--w-normal);
 }
 
-/* A label with an InfoTip after it (fields' `info`): the 24px ⓘ overlaps the row's padding so the label row keeps its height. */
+/* A label with an InfoTip or an error's ⚠ after it (fields' `info` and `error`): the 24px buttons overlap the row's
+   padding so the label row keeps its height. */
 .field-head {
   display: flex;
   align-items: center;
@@ -685,7 +686,7 @@
   min-width: 0;
 }
 
-.field-head > .info {
+.field-head > :is(.info, .error-tip) {
   margin-block: -5px;
 }
 

@@ -29,7 +29,6 @@
    */
   import { tick } from 'svelte'
   import Icon from '../Icon.svelte'
-  import ErrorMessage from '../ErrorMessage.svelte'
   import FieldLabel from './FieldLabel.svelte'
   import RangeShortcuts from './RangeShortcuts.svelte'
   import { invalid } from '../../lib/invalid.js'
@@ -228,7 +227,7 @@
 {/snippet}
 
 <div class="field">
-  <FieldLabel for={id} id="{id}-label" {label} {note} {info} {hideLabel} />
+  <FieldLabel for={id} id="{id}-label" {label} {note} {info} {hideLabel} {error} onerrordismiss={() => button?.focus()} />
   <button
     {id}
     bind:this={button}
@@ -295,7 +294,6 @@
       </ul>
     </div>
   {/if}
-  <ErrorMessage floating id="{id}-error" message={error} ondismiss={() => button?.focus()} />
 </div>
 
 <style>

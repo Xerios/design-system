@@ -84,6 +84,9 @@ The kitchen sink is a separate, private app in `kitchensink/` at the repo root (
   exceptions. That covers icon-only buttons and links (`.icon-btn`, close and clear buttons) and terse
   toggles (a switch labelled "Live"). Use `{@attach tooltip('…')}` from `lib/tooltip.js`, alongside the
   `aria-label`. A native `title` is not a tooltip; do not use it for this.
+  The one exception is an obvious action inside a floating layer, such as the ✕ that dismisses the bubble or tip it sits in
+  (`ErrorMessage`'s ✕): a tip there would sit on top of a tip. The same goes for a button whose tip or bubble is what
+  it opens (InfoTip's ⓘ, a field's error ⚠). It still has its `aria-label`.
 - Descriptions and help text (what a field or section is for, what a value means, how to fill it in) go behind
   an `InfoTip` next to the label, never in a paragraph under the control. Pass `info` to `TextField`,
   `TextArea`, `Select` or `Collapsible`; anywhere else put `<InfoTip>` after the label (in a `.field-head`

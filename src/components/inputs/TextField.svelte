@@ -1,5 +1,4 @@
 <script>
-  import ErrorMessage from '../ErrorMessage.svelte'
   import Button from '../Button.svelte'
   import Icon from '../Icon.svelte'
   import FieldLabel from './FieldLabel.svelte'
@@ -8,7 +7,7 @@
   import { invalid } from '../../lib/invalid.js'
   /**
    * Text input with optional search icon and shortcut hint; search fields (type 'search') also get a clear button, and Esc clears them. `compact`: 28px, for toolbars (see SearchField).
-   * error: a message from the app; the field turns red and shows it in a bubble underneath, which can be dismissed. Native constraints work the same way:
+   * error: a message from the app; the field turns red and shows it in a bubble on a red ⚠ after the label (see FieldLabel), which can be dismissed and opened again from the ⚠. Native constraints work the same way:
    * pass `required`, `pattern`, `minlength`… (any other attribute goes to the <input>) and the browser's own message
    * shows there once its form is validated (never just for leaving the field). See lib/validity.js, and lib/field-errors.svelte.js
    * for a form's worth of them.
@@ -68,7 +67,7 @@
 </script>
 
 <div class="field">
-  <FieldLabel for={id} {label} {note} {info} {hideLabel} />
+  <FieldLabel for={id} {label} {note} {info} {hideLabel} error={problem} onerrordismiss={() => input?.focus()} />
   <div class="box field-box" class:compact>
     {#if icon}
       <span class="lead"><Icon name="search" /></span>
@@ -109,7 +108,6 @@
       <kbd aria-hidden="true">{shortcut}</kbd>
     {/if}
   </div>
-  <ErrorMessage floating id="{id}-error" message={problem} ondismiss={() => input?.focus()} />
 </div>
 
 <style>

@@ -9,6 +9,10 @@ patch. Breaking entries are marked **Breaking** and say what to change in an app
 
 ### Added
 
+- `ErrorMessage`: `tip`, a red ⚠ button with the message in a bubble on it (over it, under it where there is no room);
+  its ✕ or Esc hides the bubble and the ⚠ shows it again.
+- `FieldLabel`: `error`, `errorId` and `onerrordismiss`: the field's error as a ⚠ after the label (ErrorMessage's
+  `tip`), or a bubble under the field when the label is hidden.
 - `--scheme-inverse` token: the other theme's `color-scheme` (`dark` on the light theme, `light` on the dark one), for
   a part drawn inverted.
 - `FilterBar`: `kind: 'period'` fields filter by a span of days: ready-made periods (Today, Yesterday, Last 7 days,
@@ -59,6 +63,11 @@ patch. Breaking entries are marked **Breaking** and say what to change in an app
 
 ### Changed
 
+- `TextField`, `TextArea`, `Select`, `TagInput`, `DatePicker`, `DateRangePicker`, `DateRangeSelect`: an error shows as a
+  red ⚠ after the label, with the message in a bubble over it (no longer under the control), so a dismissed message can
+  be opened again from the ⚠. A field with a hidden label (and no ⓘ) keeps the bubble under it.
+- `ErrorMessage` (`floating`): the dismiss ✕ has no tooltip, and the bubble's text is 16px, as a tooltip's is, up to
+  360px wide.
 - Tooltips (the `tooltip` attachment, `InfoTip`) are drawn in the other theme: dark on the light theme, white on the
   dark one, with a shorter shadow, in 16px text, up to 360px wide.
 - `tooltip`: tips open above their control by default (under it where there is no room); `placement: 'below'` puts
