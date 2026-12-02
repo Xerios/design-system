@@ -110,3 +110,44 @@ export function closeRequests(request) {
 export function composing(e) {
   return e.isComposing || e.keyCode === 229
 }
+
+const FOCUSABLE = 'input:not(:disabled), textarea:not(:disabled), select:not(:disabled), button:not(:disabled), [href], [tabindex]'
+
+/**
+ * The elements inside `root` that Tab stops on, in document order: focusable, in the tab order (tabindex not -1, so
+ * a tag's ✕ or a list's row reached by other keys is left out) and shown.
+ * @param {ParentNode} root
+ * @returns {HTMLElement[]}
+ */
+export function tabStops(root) {
+  return /** @type {HTMLElement[]} */ ([...root.querySelectorAll(FOCUSABLE)]).filter(
+    (el) => el.tabIndex >= 0 && (el.checkVisibility?.() ?? true),
+  )
+}
+
+/** @param {string} value */
+const anchorNames = (value) => (value && value !== 'none' ? value.split(',').map((n) => n.trim()) : [])
+
+/**
+ * Gives an element one more anchor name, beside those it has (inline, else from a stylesheet), for something placed
+ * against it with CSS anchor positioning. Several things name anchors on the same control (a panel opened from it and
+ * its tooltip), each coming and going on its own, so the returned function takes out only this name: the inline value
+ * goes back to what it was if nothing else has changed it meanwhile, else this name alone is removed from it.
+ *
+ *   const unname = addAnchorName(button, '--panel-1')   // later: unname()
+ *
+ * @param {HTMLElement} node
+ * @param {string} name
+ * @returns {() => void}
+ */
+export function addAnchorName(node, name) {
+  const before = node.style.getPropertyValue('anchor-name')
+  const after = [...anchorNames(before || getComputedStyle(node).getPropertyValue('anchor-name')), name].join(', ')
+  node.style.setProperty('anchor-name', after)
+  return () => {
+    const now = node.style.getPropertyValue('anchor-name')
+    const rest = now === after ? before : anchorNames(now).filter((n) => n !== name).join(', ')
+    if (rest) node.style.setProperty('anchor-name', rest)
+    else node.style.removeProperty('anchor-name')
+  }
+}

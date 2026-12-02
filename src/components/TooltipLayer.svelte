@@ -1,25 +1,5 @@
 <script module>
-  // Anchor names on a control. Other components name anchors on the same element (AnchoredPanel, Select), so the tip's
-  // is added to those it has (inline, else from a stylesheet), and taken out again: the inline value goes back to what it
-  // was, unless something else has changed it meanwhile, when only the tip's name is taken out of it.
-  /** @param {string} value */
-  const list = (value) => (value && value !== 'none' ? value.split(',').map((n) => n.trim()) : [])
-
-  /** @param {HTMLElement} node @param {string} name */
-  function addName(node, name) {
-    const before = node.style.getPropertyValue('anchor-name')
-    const names = list(before || getComputedStyle(node).getPropertyValue('anchor-name'))
-    const after = [...names, name].join(', ')
-    node.style.setProperty('anchor-name', after)
-    return { before, after }
-  }
-  /** @param {HTMLElement} node @param {string} name @param {{ before: string, after: string }} named */
-  function removeName(node, name, { before, after }) {
-    const now = node.style.getPropertyValue('anchor-name')
-    const rest = now === after ? before : list(now).filter((n) => n !== name).join(', ')
-    if (rest) node.style.setProperty('anchor-name', rest)
-    else node.style.removeProperty('anchor-name')
-  }
+  import { addAnchorName } from '../lib/dom.js'
 
   /** Whether the control's own popup is open (a select's list, which may cover the control): its tip would only sit
       under it, so none shows. False where the browser doesn't know :open. @param {HTMLElement} node */
@@ -77,7 +57,7 @@
   let layer
   /** @type {HTMLDivElement} */
   let tip
-  /** The control the tip is showing for, and the anchor names it had. @type {{ entry: Entry, named: { before: string, after: string } } | null} */
+  /** The control the tip is showing for, and what takes the tip's anchor name off it (lib/dom.js addAnchorName). @type {{ entry: Entry, unname: () => void } | null} */
   let current = $state.raw(null)
   let pinned = $state(false)
   /** Which side of the control CSS put the tip on, for the arrow. */
@@ -88,10 +68,10 @@
   // Hands the tip back from its control, leaving it open (another control may be taking it).
   function release() {
     if (!current) return
-    const { entry, named } = current
+    const { entry, unname } = current
     if (entry.describes) entry.node.removeAttribute('aria-describedby')
     if (entry.press === 'pin') entry.node.setAttribute('aria-expanded', 'false')
-    removeName(entry.node, entry.name, named)
+    unname()
     current = null
     pinned = false
   }
@@ -107,7 +87,7 @@
       layer.hidePopover()
     }
     release()
-    current = { entry, named: addName(entry.node, entry.name) }
+    current = { entry, unname: addAnchorName(entry.node, entry.name) }
     const host = entry.node.closest('dialog') ?? document.body
     if (layer.parentNode !== host) {
       if (isOpen()) layer.hidePopover()

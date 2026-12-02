@@ -26,8 +26,10 @@
    * focus(part?): puts the focus on the value button (else the condition, else the ✕), or with 'chip' on the chip itself.
    * The chip itself takes the focus too, from Tab or a press on a part that isn't a control (the field's name), and is
    * ringed while it has it. Keyboard: on the chip, Enter opens the condition's list (or, with no condition to choose,
-   * the value's panel), and Delete or Backspace removes the filter (onremove). After it, the condition (on the field's
-   * name while it is unsaid), the value and the ✕ are in the tab order. On the condition, Enter, Space or the arrows
+   * the value's panel). Delete or Backspace removes the filter (onremove) from anywhere on it: the chip, the condition
+   * (on the field's name while it is unsaid, where a press opens the list rather than selecting the chip), the value or
+   * the ✕; not from an open condition list or the value's panel. After the chip, the condition, the value and the ✕
+   * are in the tab order. On the condition, Enter, Space or the arrows
    * open its list, as on any select. On the value, Enter, Space or ArrowDown opens the panel; Esc in it closes it, and
    * Tab past its last control closes it and moves on. The group is named by its parts ("Status is Done").
    * Other attributes (class…) and attachments go to the group.
@@ -36,6 +38,7 @@
   import Icon from '../Icon.svelte'
   import AnchoredPanel from '../AnchoredPanel.svelte'
   import { tooltip } from '../../lib/tooltip.js'
+  import { composing } from '../../lib/dom.js'
   import ConditionSelect from './ConditionSelect.svelte'
 
   /**
@@ -88,15 +91,27 @@
     else (valueButton ?? opSelect ?? removeButton)?.focus()
   }
 
-  /** Keys on the chip itself (not on its parts, which keep their own). @param {KeyboardEvent} e */
+  /** Whether a key comes from inside an open condition list (its options have the keys then). @param {EventTarget | null} target */
+  function inOpenList(target) {
+    try {
+      return !!(/** @type {Element} */ (target)?.closest?.('select')?.matches(':open'))
+    } catch {
+      return false
+    }
+  }
+
+  /** Keys on the chip: Delete or Backspace from anywhere on it (the chip, its condition, value or ✕) removes the filter;
+   *  Enter on the chip itself opens it. @param {KeyboardEvent} e */
   function onChipKey(e) {
-    if (e.target !== e.currentTarget || e.ctrlKey || e.metaKey || e.altKey) return
-    if (e.key === 'Enter') {
+    if (e.ctrlKey || e.metaKey || e.altKey || composing(e) || e.defaultPrevented) return
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+      if (inOpenList(e.target)) return
+      onremove()
+    } else if (e.key === 'Enter' && e.target === e.currentTarget) {
       if (opSelect) opSelect.open()
       else if (panel && valueButton) open = true
       else return
-    } else if (e.key === 'Delete' || e.key === 'Backspace') onremove()
-    else return
+    } else return
     e.preventDefault()
   }
 
@@ -205,6 +220,20 @@
   }
   /* The chip itself, focused (by Tab or a press on its name): ringed as a focused control is, whichever way it got the
      focus, since Enter and Delete then act on it. */
+  /* While the focus is on one of its parts (however it got there: a press leaves no focus ring on the part), or its
+     condition's list or its value's panel is open, a fainter ring (--accent-line) marks the chip as the one being
+     changed, and the one Delete would remove. :where keeps it under the focus ring's specificity, which wins if both
+     apply. */
+  .filter-chip:focus-within,
+  .filter-chip:has(:where(.value[aria-expanded='true'])) {
+    outline: 2px solid var(--accent-line);
+    outline-offset: 2px;
+  }
+  /* A rule of its own: a browser without :open drops the whole rule. */
+  .filter-chip:has(:where(:global(.condition-select:open))) {
+    outline: 2px solid var(--accent-line);
+    outline-offset: 2px;
+  }
   .filter-chip:focus {
     outline: 2px solid var(--accent);
     outline-offset: 2px;

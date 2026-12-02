@@ -15,10 +15,11 @@
    * it the panel fits its content (240px to 480px, at least as wide as the button was as it opened).
    * onclose(refocus): asked to close: Esc (refocus true), a press outside it and its button (false, see pressedOutside),
    * Tab or Shift+Tab past its last or first control (true, so the Tab carries on from the button).
-   * As it opens, the focus goes to its [data-autofocus] control, else its first, unless the content took it (OptionList
+   * As it opens, the focus goes to its [data-autofocus] control, else its first tab stop (a control kept out of the tab
+   * order, tabindex -1, is passed over), unless the content took it (OptionList
    * does). Other attributes (id, class…) and attachments go to the panel.
    */
-  import { topLayer, pressedOutside } from '../lib/dom.js'
+  import { topLayer, pressedOutside, tabStops, addAnchorName } from '../lib/dom.js'
   import { pop } from '../lib/motion.js'
   import { pinToAnchor } from '../lib/pin.js'
 
@@ -39,15 +40,10 @@
 
   const uid = $props.id()
   const name = `--panel-${uid}`
-  const focusable = 'input:not(:disabled), textarea:not(:disabled), select:not(:disabled), button:not(:disabled), [href], [tabindex]:not([tabindex="-1"])'
 
-  /** Attachment: adds the panel's anchor name to the button's, keeping any it already has. */
-  const named = () => {
-    const el = anchor
-    const before = el.style.getPropertyValue('anchor-name')
-    el.style.setProperty('anchor-name', before ? `${before}, ${name}` : name)
-    return () => el.style.setProperty('anchor-name', before)
-  }
+  /** Attachment: adds the panel's anchor name to the button's, keeping any it already has, and takes only it out again
+   *  (the button's tooltip may have named it meanwhile, as the focus comes back to it on close). */
+  const named = () => addAnchorName(anchor, name)
 
   /**
    * Attachment: a frame after it opens (its content in, the panel laid out and placed), puts the focus on its first
@@ -57,7 +53,8 @@
     const frame = requestAnimationFrame(() => {
       if (node.contains(document.activeElement)) return
       /** @type {HTMLElement} */
-      const first = node.querySelector('[data-autofocus]') ?? node.querySelector(focusable) ?? node
+      // Its first tab stop: a control reached by other keys (a tag's ✕, tabindex -1) isn't where typing would go.
+      const first = node.querySelector('[data-autofocus]') ?? tabStops(node)[0] ?? node
       first.focus({ preventScroll: true })
     })
     return () => cancelAnimationFrame(frame)
@@ -70,9 +67,7 @@
       e.stopPropagation()
       onclose(true)
     } else if (e.key === 'Tab' && panel) {
-      const stops = /** @type {HTMLElement[]} */ ([...panel.querySelectorAll(focusable)]).filter(
-        (el) => el.tabIndex >= 0 && (el.checkVisibility?.() ?? true),
-      )
+      const stops = tabStops(panel)
       const at = stops.indexOf(/** @type {HTMLElement} */ (document.activeElement))
       // Past either end: back on the button first, so the browser's Tab moves on from there (the panel sits at the end of
       // <body>, where a Tab would otherwise go next). Shift+Tab stops on the button itself.

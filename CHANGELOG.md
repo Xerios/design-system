@@ -20,9 +20,17 @@ patch. Breaking entries are marked **Breaking** and say what to change in an app
   the condition would show), leaving it in sight. `FilterBar` fields take it
   too (off by default), and the recent list leaves it out.
 - `FilterChip`: the chip itself takes the focus (Tab, or a press on the field's name) and is ringed while it has it;
-  there Enter opens the condition's list (or the value's panel when there is no condition to choose) and Delete or
-  Backspace removes the filter. In `FilterBar`, removing one that way moves the focus to the next chip, so Delete goes
-  on removing. `focus('chip')` focuses the chip itself.
+  there Enter opens the condition's list (or the value's panel when there is no condition to choose). Delete or
+  Backspace removes the filter from anywhere on the chip: the chip itself, its condition (on the field's name while the
+  condition is unsaid, where a press opens the list), its value or its ✕, though not from an open list or panel. In
+  `FilterBar`, removing one that way moves the focus to the next chip, so Delete goes on removing. `focus('chip')` focuses the chip itself.
+- `FilterChip`: while the focus is on one of its parts (its condition, value or ✕), pressed or tabbed to, the chip
+  keeps the faint ring it shows while its list or panel is open, so it reads as the chip Delete would remove, after a
+  change too.
+- `FilterBar`: undo and redo. With the focus on the row and nothing on it open, Ctrl+Z (⌘Z) undoes the last change
+  to the filters (a chip removed, a condition picked, or all one opening of a panel did) and Ctrl+Shift+Z or Ctrl+Y
+  (⇧⌘Z) redoes it. The focus goes to the chip that came back or changed, `onchange` follows, and the recent list
+  doesn't count an undone or redone filter as used. Setting `filters` from the app clears the history.
 - `OptionList`: undo and redo of its own. Ctrl+Z (⌘Z) undoes the last tick or pick, and the search text a word at a
   time; Ctrl+Shift+Z or Ctrl+Y (⇧⌘Z) redoes it. `onchange` follows each, and the keyboard moves to the row that changed.
   The keys don't reach the panel or page around it, and setting `value` from the app clears the history.
@@ -33,6 +41,8 @@ patch. Breaking entries are marked **Breaking** and say what to change in an app
   well as typed text (a word or a run of deletions at a time), and Ctrl+Shift+Z or Ctrl+Y (⇧⌘Z) redoes it, also from
   the browser's Undo and Redo menu items. An undone removal brings the tag back selected. The keys don't reach the page
   while the field has the focus, and setting `value` from the app clears the history.
+- `FilterChip` (and `FilterBar`'s chips): while its condition's list or its value's panel is open, the chip has a faint
+  accent ring (`--accent-line`, dimmer than the focus ring), so it is clear which filter is being changed.
 - `FilterChip`: `field.tone`, and `FilterBar`: a field's `tone`, colour the field's icon (on the chip, the add list and
   the value step's header) through `[data-tone]`.
 
@@ -49,6 +59,15 @@ patch. Breaking entries are marked **Breaking** and say what to change in an app
   included, rather than its text drawn in `--muted`.
 - `Calendar` (and `DatePicker`, `DateRangePicker`): the month or year dropdown in the head is disabled, drawn as plain
   title text, when it has only the one shown to offer (min and max in the same year or month).
+
+### Fixed
+
+- `AnchoredPanel` (and so `FilterChip`'s and `FilterBar`'s panels): as it opens, the focus goes to its first tab stop,
+  passing over controls kept out of the tab order. A text filter's panel (a `TagInput` with words in it) put the focus
+  on the first word's ✕, so typing went nowhere; it now goes to the text input, ready to type and press Enter.
+- `AnchoredPanel` (and so `FilterBar`'s add button, `FilterChip`): closing the panel (Esc, or pressing its button
+  again) no longer throws the button's tooltip to the top of the page; the tooltip that shows as the focus or the
+  pointer comes back to the button stays under it.
 
 ## [0.3.1] - 2026-11-28
 

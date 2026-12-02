@@ -61,10 +61,13 @@
    * field flips it, Shift+Delete (or Delete with nothing typed) forgets the recent filter the keyboard is on, and Tab
    * reaches the "Recent" heading. Backspace on a field's values goes back to the field list, unless it deletes something
    * there (typed text, a word). Removing a filter moves the focus
-   * to the next one, else the button.
+   * to the next one, else the button. With the focus on the row and nothing on it open (no panel, no condition list),
+   * Ctrl+Z (⌘Z) undoes the last change to the filters and Ctrl+Shift+Z or Ctrl+Y (⇧⌘Z) redoes it: a chip removed or a
+   * condition picked is one step, and so is all one opening of a panel did. The focus goes to the chip that came back
+   * or changed; onchange follows; the recent list doesn't count it. The app setting `filters` clears that history.
    * Other attributes (class…) and attachments go to the row.
    */
-  import { tick } from 'svelte'
+  import { tick, untrack } from 'svelte'
   import Icon from '../Icon.svelte'
   import FilterChip from './FilterChip.svelte'
   import OptionList from './OptionList.svelte'
@@ -73,9 +76,11 @@
   import TagInput from '../inputs/TagInput.svelte'
   import AnchoredPanel from '../AnchoredPanel.svelte'
   import Button from '../Button.svelte'
-  import { composing } from '../../lib/dom.js'
+  import { composing, tabStops } from '../../lib/dom.js'
   import { durations, easings, motion, scale } from '../../lib/motion.js'
   import { tooltip } from '../../lib/tooltip.js'
+  import { announce } from '../../lib/announce.js'
+  import { UndoHistory, undoCommand } from '../../lib/undo.js'
   import { filterHistory, filterId } from '../../lib/filter-history.svelte.js'
   import { datePresets, formatDay, formatSpan, periodPresets, periodRange, relativeDay } from '../../lib/dates.js'
 
@@ -112,6 +117,8 @@
   const uid = $props.id()
   /** @type {HTMLButtonElement | undefined} */
   let addButton = $state()
+  /** @type {HTMLDivElement | undefined} */
+  let bar = $state()
   /** @type {Record<string, { focus: (part?: 'chip') => void }>} */
   const chips = $state({})
   /** The field whose chip has its panel open. */
@@ -213,10 +220,78 @@
     return { duration: motion(durations.short4), easing: easings.standard.standard, css: (/** @type {number} */ _t, /** @type {number} */ u) => `translate: ${u * dx}px ${u * dy}px;` }
   }
 
+  // Undo history, the bar's own (lib/undo.js), for Ctrl+Z while the focus is on the row and nothing on it is open. A
+  // step is what the row was before a settled change: a change made with nothing open (a chip removed, a condition
+  // picked) is one; all that one opening of a panel did (ticks, words, filters added in the add panel) is one, recorded
+  // as it closes. Undoing sets `filters` itself, never through used(), so the recent list doesn't count it.
+  /** @param {Filter[]} list */
+  const keyOf = (list) => list.map(filterId).join('\n')
+  /** @type {UndoHistory<Filter[]>} */
+  const steps = new UndoHistory({ snapshot: () => $state.snapshot(filters), same: (a, b) => keyOf(a) === keyOf(b) })
+  /** The filters as the row last settled (nothing open), and as this bar last set them (else the app has since). */
+  let settled = untrack(() => $state.snapshot(filters))
+  let mine = untrack(() => keyOf(filters))
+  /** Whether something on the row is open (a chip's panel or the add panel): its changes aren't a step yet. */
+  const busy = () => !!adding || openKey != null
+
+  /** Filters the app set itself: the history would undo the app's change, so it goes, and they are the settled ones. */
+  function adopt() {
+    if (keyOf(filters) === mine) return
+    steps.clear()
+    settled = $state.snapshot(filters)
+    mine = keyOf(filters)
+  }
+  /** With nothing open: what the row was before is a step, if it changed. */
+  function settle() {
+    if (busy()) return
+    adopt()
+    const now = $state.snapshot(filters)
+    if (keyOf(now) !== keyOf(settled)) steps.record(settled)
+    settled = now
+  }
+
+  /** @param {KeyboardEvent} e */
+  function onBarKeydown(e) {
+    const command = undoCommand(e)
+    if (!command || busy()) return
+    // A condition's list open on the row has the keys.
+    try {
+      if (/** @type {Element} */ (e.target).matches(':open')) return
+    } catch {}
+    e.preventDefault()
+    e.stopPropagation()
+    adopt()
+    const entry = command === 'undo' ? steps.undo() : steps.redo()
+    if (!entry) return
+    const was = filters
+    const changed = fields.filter((f) => {
+      const a = was.find((x) => x.field === f.key)
+      const b = entry.find((x) => x.field === f.key)
+      return (a ? filterId(a) : '') !== (b ? filterId(b) : '')
+    })
+    held = null
+    // A copy: the app's state wraps what it is given, and `settled` keeps the entry itself.
+    filters = $state.snapshot(entry)
+    mine = keyOf(entry)
+    settled = entry
+    onchange?.(entry)
+    announce(`${command === 'undo' ? 'Undone' : 'Redone'}: ${changed.map((f) => f.label).join(', ')}`, { delay: 0 })
+    // The focus goes to the chip that came back or changed (itself, so Delete acts on it again); else it stays on the
+    // row, on the add button if its chip went.
+    void tick().then(() => {
+      const back = changed.find((f) => entry.some((x) => x.field === f.key))
+      if (back) chips[back.key]?.focus('chip')
+      else if (!bar?.contains(document.activeElement)) addButton?.focus()
+    })
+  }
+
   /** @param {Filter[]} next */
   function commitAll(next) {
+    adopt()
     filters = next
+    mine = keyOf(next)
     onchange?.(next)
+    settle()
   }
   /** Counts a field's filter as used, if it has something to filter by. @param {string} key */
   function used(key) {
@@ -231,13 +306,17 @@
       const f = find(key)
       openedAs = f ? filterId(f) : null
       openKey = key
-    } else if (openKey === key) openKey = null
+    } else if (openKey === key) {
+      openKey = null
+      settle()
+    }
   }
   /** @param {string} key */
   function chipClosed(key) {
     prune(key)
     const f = filters.find((x) => x.field === key)
     if (f && filterId(f) !== openedAs) used(key)
+    settle()
   }
   /** Flips a boolean field: on adds its filter, off takes it out. @param {Field} field */
   function flip(field) {
@@ -336,6 +415,7 @@
     adding = null
     allRecent = false
     if (key) leaveStep(key)
+    settle()
     if (refocus) addButton?.focus()
   }
   /** From a field's value step back to the field list. @param {string} key */
@@ -349,7 +429,7 @@
   const focusIn = (/** @type {HTMLElement} */ node) => {
     tick().then(() => {
       if (node.contains(document.activeElement)) return
-      ;/** @type {HTMLElement | null} */ (node.querySelector('input, textarea, button:not(:disabled), [tabindex]:not([tabindex="-1"])'))?.focus()
+      tabStops(node)[0]?.focus()
     })
   }
 
@@ -495,7 +575,7 @@
   {/if}
 {/snippet}
 
-<div class={['filter-bar', className]} role="group" aria-label={label} {...rest}>
+<div bind:this={bar} class={['filter-bar', className]} role="group" aria-label={label} {...rest} onkeydown={onBarKeydown}>
   {#each slots as slot (slot.key)}
     <!-- A box per chip and one for the add button, so they animate as one row: a chip scales in and out where it is,
          and the others (the button with them) slide to their new places. -->

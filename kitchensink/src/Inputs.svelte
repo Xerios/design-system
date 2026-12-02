@@ -528,7 +528,7 @@
       </div>
     </Case>
   </Demo>
-  <Demo label="Filter bar" description="The applied filters as chips, and a button to add one." wide>
+  <Demo label="Filter bar" description="The applied filters as chips, and a button to add one. With the focus on the row, Ctrl+Z undoes a change, Ctrl+Shift+Z redoes." wide>
     <Case label="Applied filters: a relative date, a period (Last 7 days, or a custom range) and a list of values">
       <FilterBar bind:filters fields={FIELDS} label="Job filters" panel={salaryPanel} summary={salarySummary} history="ks-jobs" />
     </Case>
