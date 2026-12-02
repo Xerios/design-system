@@ -2,11 +2,12 @@
   /**
    * The kitchen sink's page: its side menu (the areas, the theme switch) beside the scroll area holding the kitchen sink,
    * and the singletons an app mounts at its root (context menu, dialogs). Below 860px the menu moves into a drawer,
-   * opened from a bar at the top.
+   * opened from a bar at the top. What is in view stays in view while the page is resized (keepInView).
    */
   import { MediaQuery } from 'svelte/reactivity'
   import KitchenSink from './KitchenSink.svelte'
   import KitchenSinkNav from './KitchenSinkNav.svelte'
+  import { keepInView } from './anchor.js'
   import { PACKAGE } from './package.js'
   import Button from '@xerios/design-system/components/Button.svelte'
   import Dialogs from '@xerios/design-system/components/Dialogs.svelte'
@@ -32,7 +33,7 @@
       <KitchenSinkNav />
     </aside>
   {/if}
-  <main class="view">
+  <main class="view" {@attach keepInView}>
     <h1>Kitchen sink</h1>
     <KitchenSink nav={false} />
   </main>

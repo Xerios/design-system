@@ -2,8 +2,9 @@
   /**
    * The kitchen sink's side menu, built on the design system's SideMenu: the areas as icon rows, each with a count of its
    * components, and under the area in view its components, one row each (as a docs site lists them). The component in
-   * view is marked current (it follows the scroll), and choosing an area or a component jumps there and moves the focus
-   * to its heading. On the published site (PAGES_URL set) the title links to it, with badges under it linking to the package
+   * view is marked current (it follows the scroll), and choosing a component jumps there and moves the focus to its
+   * heading. An area's row folds its list: choosing a folded area opens it and jumps there, choosing an open one folds it
+   * (as a docs site's categories do). Scrolling into another area opens that one and folds the rest. On the published site (PAGES_URL set) the title links to it, with badges under it linking to the package
    * on npm and its repository on GitHub. The theme switch (system, light, dark) sits in the footer.
    *
    *   <KitchenSinkNav onpick={closeDrawer} />
@@ -23,6 +24,8 @@
 
   let area = $state(AREAS[0]?.id ?? '')
   let demo = $state('')
+  /** Which areas' lists are open: the area in view, until one is folded or opened by hand. @type {Record<string, boolean>} */
+  let open = $derived({ [area]: true })
   /** Each area's components, read from the page: their heading ids and names. @type {Record<string, { id: string, label: string }[]>} */
   let demos = $state({})
 
@@ -69,6 +72,20 @@
     jump(e, demoId || areaId)
     onpick?.()
   }
+
+  /**
+   * An area's row: opens a folded area and jumps to it, folds an open one.
+   * @param {MouseEvent} e
+   * @param {string} areaId
+   */
+  function toggle(e, areaId) {
+    e.preventDefault()
+    if (open[areaId]) open = { ...open, [areaId]: false }
+    else {
+      pick(e, areaId)
+      open = { ...open, [areaId]: true }
+    }
+  }
 </script>
 
 <SideMenu label="Design system areas" {...rest} {@attach follow}>
@@ -92,14 +109,14 @@
 
   <SideMenu.Group>
     {#each AREAS as a (a.id)}
+      <!-- Marked current while it is in view and its list (which would mark the component) is folded. -->
       <SideMenu.Item
-        href="#{a.id}"
         icon={a.icon}
         label={a.label}
         count={demos[a.id]?.length || null}
-        current={area === a.id && !demo ? 'location' : false}
-        open={area === a.id}
-        onclick={(/** @type {MouseEvent} */ e) => pick(e, a.id)}
+        current={area === a.id && (!demo || !open[a.id]) ? 'location' : false}
+        open={open[a.id] ?? false}
+        onclick={(/** @type {MouseEvent} */ e) => toggle(e, a.id)}
       >
         {#each demos[a.id] ?? [] as d (d.id)}
           <SideMenu.Item
