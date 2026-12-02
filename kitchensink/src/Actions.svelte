@@ -32,6 +32,14 @@
         { label: 'Date', checked: false, action: () => (picked = 'Sort by date') },
       ],
     },
+    {
+      label: 'Group by',
+      children: [
+        { label: 'None', checked: true, action: () => (picked = 'No grouping') },
+        { label: 'Status', checked: false, action: () => (picked = 'Group by status') },
+        { label: 'Owner', checked: false, action: () => (picked = 'Group by owner') },
+      ],
+    },
     { label: 'Documentation', href: 'https://developer.mozilla.org/' },
     { separator: true },
     { label: 'Compact rows', toggle: true, checked: compact, action: (/** @type {boolean} */ on) => (compact = on) },

@@ -19,7 +19,7 @@
    * false. Typing narrows the list (anywhere in an option's text, ignoring case and accents; lib/list-search.js) and
    * puts the keyboard on the first match; Esc clears the text, then closes. searchPlaceholder: its text ("Filter…").
    * detail: an option's `detail` (any value) puts a card beside the list while that option is under the pointer or the
-   * keyboard (SideTip), read with the option: a string is its text, { title, text } a heading and text. The `detail`
+   * keyboard (SideTip; it opens once they rest there a moment, then follows at once), read with the option: a string is its text, { title, text } a heading and text. The `detail`
    * snippet (option) draws it instead, for anything richer (headings, lists, code), from whatever `detail` holds.
    * item: snippet (option, { selected, active }) drawing an option's row in the list in place of its text and hint: an
    * avatar or icon, a second line, a badge. The button still shows `label`, and type-ahead and the search still go by
@@ -53,6 +53,7 @@
   import { matches, wantsSearch } from '../../lib/list-search.js'
   import { reveal } from '../../lib/reveal.js'
   import SideTip from '../SideTip.svelte'
+  import { settle } from '../../lib/settle.svelte.js'
 
   /**
    * @typedef {{ value: any, label: string, text?: string, hint?: string, group?: string, separator?: boolean, detail?: any }} Option
@@ -108,7 +109,10 @@
   const text = (o) => o.text ?? o.label
   const searchable = $derived(wantsSearch(search, options.length))
   // The option whose detail card shows: the keyboard's (the pointer's too), while it is in the list and has a detail.
-  const described = $derived(open && visible.includes(active) && options[active]?.detail != null ? options[active] : null)
+  // Shown once the pointer or keyboard rests on a row for a moment (lib/settle.svelte.js), so a sweep over the list
+  // doesn't open the card on every row it crosses; once open it follows at once.
+  const detailShown = settle(() => open && lit && visible.includes(active) && options[active]?.detail != null ? options[active] : null)
+  const described = $derived(detailShown.current)
   /** Plain detail (no snippet): a string is the text, an object its title and text. */
   const plain = (/** @type {Option} */ o) =>
     detail ? {} : typeof o.detail === 'object' ? { title: o.detail.title, text: o.detail.text } : { text: String(o.detail) }
@@ -146,10 +150,20 @@
   // Whether the keyboard is moving through the list (its row then shows the keyed ring, css/atoms.css); the pointer
   // moving over the list turns it off again.
   let keyboard = $state(false)
+  // The pointer is over the list but not on an option (a heading, a separator, the padding): no row is lit there, as
+  // the last one it was on would look as if it were still under it. The keyboard's row is kept, and lit again by the
+  // next key or the pointer coming back onto a row.
+  let offRow = $state(false)
+  const lit = $derived(keyboard || !offRow)
+  const overList = (/** @type {PointerEvent} */ e) => {
+    keyboard = false
+    offRow = !(/** @type {Element} */ (e.target).closest('[role="option"]'))
+  }
 
   async function show(byKeyboard = false) {
     if (disabled || loading || !options.length) return
     keyboard = byKeyboard
+    offRow = false
     query = ''
     active = Math.max(0, options.indexOf(current))
     open = true
@@ -248,11 +262,11 @@
     role="option"
     aria-selected={o.value === value}
     aria-describedby={described && i === active ? `${id}-detail` : undefined}
-    class:active={i === active}
-    class:held={o.value === value && i === active}
+    class:active={lit && i === active}
+    class:held={lit && o.value === value && i === active}
     class:keyed={keyboard && i === active && o.value !== value}
     class:custom={!!item}
-    onpointerenter={() => (active = i)}
+    onpointermove={() => i !== active && (active = i)}
     onclick={() => choose(i)}
   >
     {#if item}
@@ -324,7 +338,7 @@
           aria-activedescendant={searchable ? undefined : activeId}
           onkeydown={searchable ? undefined : onListKey}
           onmousedown={searchable ? (e) => e.preventDefault() : undefined}
-          onpointermove={() => (keyboard = false)}
+          onpointermove={overList}
         >
         {#each sections as sec, si (si)}
           {#if sec.group}

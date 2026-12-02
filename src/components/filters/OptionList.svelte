@@ -29,7 +29,8 @@
    * what the search matches.
    * head: snippet drawn above the rows, scrolling with them (a heading for the top rows, with actions on them).
    * detail: an option's `detail` (any value) puts a card beside the panel (SideTip) while that row is under the pointer,
-   * or the keyboard's while the list has the focus, read with the row: a string is its text, { title, text } a heading
+   * or the keyboard's while the list has the focus (it opens once they rest there a moment, then follows at once),
+   * read with the row: a string is its text, { title, text } a heading
    * and text. The `detail` snippet (option) draws it instead, for anything richer, from whatever `detail` holds.
    * autofocus: takes the focus as it appears (default true).
    * Keyboard: ArrowUp / ArrowDown move, Home / End (without a search field) jump to the ends, Space (without a search
@@ -49,6 +50,7 @@
   import { matches, wantsSearch } from '../../lib/list-search.js'
   import { reveal } from '../../lib/reveal.js'
   import SideTip from '../SideTip.svelte'
+  import { settle } from '../../lib/settle.svelte.js'
   import { tooltip } from '../../lib/tooltip.js'
   import { announce } from '../../lib/announce.js'
   import { UndoHistory, undoCommand, sameItems } from '../../lib/undo.js'
@@ -287,9 +289,21 @@
   // Whether the keyboard is moving through the list (its row then shows the keyed ring); the pointer moving over the
   // list turns it off, and tabbing onto the list turns it on.
   let keyboard = $state(false)
+  // The pointer is over the list but not on an option (a heading, a separator, the padding): no row is lit there, as
+  // the last one it was on would look as if it were still under it. The keyboard's row is kept, and lit again by the
+  // next key or the pointer coming back onto a row.
+  let offRow = $state(false)
+  const lit = $derived(keyboard || !offRow)
+  const overList = (/** @type {PointerEvent} */ e) => {
+    keyboard = false
+    offRow = !(/** @type {Element} */ (e.target).closest('[role="option"]'))
+  }
   const inUse = $derived(hovered || focused)
   const beside = $derived(root ? (/** @type {HTMLElement | null} */ (root.closest('[data-floating], [data-top-layer]')) ?? root) : null)
-  const described = $derived((hovered || focused) && shown[active]?.detail != null ? shown[active] : null)
+  // Shown once the pointer or keyboard rests on a row for a moment (lib/settle.svelte.js), so a sweep over the list
+  // doesn't open the card on every row it crosses; once open it follows at once.
+  const detailShown = settle(() => (hovered || focused) && lit && shown[active]?.detail != null ? shown[active] : null)
+  const described = $derived(detailShown.current)
   /** Plain detail (no snippet): a string is the text, an object its title and text. */
   const plain = (/** @type {Option} */ o) =>
     detail ? {} : typeof o.detail === 'object' ? { title: o.detail.title, text: o.detail.text } : { text: String(o.detail) }
@@ -303,14 +317,14 @@
     data-i={i}
     class="option"
     class:muted={o.muted}
-    class:active={i === active}
-    class:held={inUse && !multiple && i === active && isOn(o.value)}
+    class:active={lit && i === active}
+    class:held={inUse && lit && !multiple && i === active && isOn(o.value)}
     class:keyed={inUse && keyboard && i === active && (multiple || !isOn(o.value))}
     role="option"
     aria-selected={o.switch == null && isOn(o.value)}
     aria-checked={o.switch ?? undefined}
     aria-describedby={described && i === active ? `${uid}-detail` : undefined}
-    onpointerenter={() => (active = i)}
+    onpointermove={() => i !== active && (active = i)}
     onclick={() => choose(o)}
   >
     {#if multiple}
@@ -386,6 +400,7 @@
       tabindex={searchable ? -1 : 0}
       aria-activedescendant={searchable ? undefined : activeId}
       onkeydown={searchable ? undefined : onkeydown}
+      onpointermove={overList}
       {@attach searchable ? null : focusIn}
     >
       {#each top as o, i (o.value)}{@render row(o, i)}{/each}

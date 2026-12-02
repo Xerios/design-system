@@ -11,13 +11,13 @@
  * @property {(on: boolean) => unknown} [action] a toggle's gets its new state; others get nothing
  * @property {string} [href]
  * @property {string} [hint]
- * @property {boolean} [checked]
+ * @property {boolean} [checked] set (true or false) to make the item one of a choice: a check box on the left, ticked when true
  * @property {boolean} [toggle] a switch on the right showing `checked`; pressing it flips it and keeps the menu open
  * @property {boolean} [disabled]
  * @property {boolean} [danger]
  * @property {MenuItem[]} [children]
  * @property {boolean} [separator]
- * @property {string} [icon] an Icon name, in the column on the left (a checked item shows its check there instead)
+ * @property {string} [icon] an Icon name, in the column on the left (an item with `checked` set shows its check box there instead)
  */
 
 export const menu = $state({ open: false, x: 0, y: 0, items: [], label: '', trigger: null })

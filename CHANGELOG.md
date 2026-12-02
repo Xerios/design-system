@@ -103,6 +103,9 @@ patch. Breaking entries are marked **Breaking** and say what to change in an app
 - `Table`: laid out as a CSS grid (the `<table>` elements stay, each row a subgrid), so the hairline and hover fill are
   on the row (`tr`) rather than its cells, and the header row (`thead`) is what sticks. Apps that styled `td` borders
   or a sticky `thead th` should move those rules to `tr` / `thead`.
+- `ContextMenu`: an item with `checked` shows a check box, as `OptionList`'s rows do (brand-filled and ticked when
+  checked, shown on unchecked items only under the pointer or keyboard), in place of a bare tick. It takes the place of
+  the item's icon whether checked or not.
 
 ### Fixed
 
@@ -119,6 +122,24 @@ patch. Breaking entries are marked **Breaking** and say what to change in an app
 - `Select`, `DateField`, `DateRangeSelect`, `ErrorMessage` and `AnchoredPanel`: no more deprecation warning in
   Chromium's console about `position-visibility: anchors-visible` (now `anchor-visible`).
 - `RangeSlider` and `MenuList`: no more `binding_property_non_reactive` warning from Svelte in the console.
+- `ContextMenu`: the item under the pointer lights up in the same frame the pointer reaches it, also after the
+  keyboard has moved away from it, and nothing stays lit once the pointer leaves the menu.
+- `Select`, `OptionList` (and so `FilterBar`'s and `FilterChip`'s lists) and `DateRangeSelect`: after the keyboard has
+  moved through the list, moving the pointer on the row it rests on takes the highlight back to that row.
+- `ContextMenu`: a submenu opens once the pointer rests on its item for a moment, so sweeping down the menu no longer
+  opens and shuts every submenu on the way, and stays open while the pointer cuts across other items on its way into
+  it. While one is open, moving onto another item with a submenu swaps it at once. With the keyboard, moving onto an
+  item with a submenu shows it at once (→ or Enter goes into it) and moving off closes it at once. The item whose submenu is open no longer stays lit while another item in its menu is under the
+  pointer.
+- `ContextMenu`: a submenu sits on whole pixels, so its text no longer sits a fraction of a pixel off its check boxes
+  and icons.
+- `ContextMenu`: an item the mouse moves onto after the keyboard has been used is no longer ringed as if the keyboard
+  were on it.
+- `Select`, `OptionList` and `DateRangeSelect`: while the pointer is on a group heading, a separator or the list's
+  padding, no row is lit (the last row it was on used to stay lit, as if still under it), and no detail card shows.
+  The keyboard's row is kept, and its next key lights it again.
+- `Select` and `OptionList`: an option's `detail` card opens once the pointer or keyboard rests on the row for a
+  moment, not on every row a sweep crosses; once open, it moves from row to row at once.
 
 ## [0.3.1] - 2026-11-28
 

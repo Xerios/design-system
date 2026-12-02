@@ -2,6 +2,11 @@
   /**
    * One level of the context menu. Renders its own submenu (recursively) to the side.
    * x/y: preferred top-left corner. flipX: right edge to align to when there is no room on the right.
+   * onenter: called as the pointer comes onto it (a submenu tells its parent, which then keeps it open).
+   * A submenu opens from the pointer after a moment, so sweeping past an item doesn't open its submenu, and closes after
+   * a longer one, so a pointer cutting across other items on its way into the open one doesn't close it. While one is
+   * open, another item's submenu takes its place at once. The keyboard does the same without the waits: moving onto an
+   * item shows its submenu at once, moving off closes it at once, and → or Enter goes into it (as a press does).
    * opener: the element it opens from. It is drawn in the top layer, inside that element's modal dialog if it has one, so
    * a menu opened from a drawer or dialog sits above it and can still be used.
    * It grows out of the button or point it opened from and fades as it closes (global transitions: ContextMenu wraps it
@@ -14,9 +19,23 @@
   import { topLayer } from '../../lib/dom.js'
   import { pop } from '../../lib/motion.js'
 
-  let { items, x, y, flipX = x, label, opener = null, level = 0, autofocus = true, onclose, onback = null } = $props()
+  let { items, x, y, flipX = x, label, opener = null, level = 0, autofocus = true, onclose, onback = null, onenter = null } = $props()
 
   let sub = $state(null) // { index, x, y, flipX }
+  const SUB_OPEN = 100 // ms the pointer rests on an item before its submenu opens
+  const SUB_CLOSE = 300 // ms before an open submenu closes once the pointer is on an item without one
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let subTimer
+  /** @type {number | null | undefined} the submenu a timer is about to show (null: none) */
+  let pending
+  $effect(() => () => clearTimeout(subTimer))
+  let menuEl = $state()
+  // The keyboard moved the highlight last: its item is ringed, and the item under a still pointer stops showing its
+  // hover, so only one item is lit. The next pointer move hands the highlight back to the pointer, without the ring.
+  // Not :focus-visible: once a key has been pressed, the browser counts the focus() that follows the pointer as the
+  // keyboard's too. True as it opens, so a menu opened from the keyboard rings its first item (from the pointer, that
+  // item isn't :focus-visible).
+  let keying = $state(true)
   // Toggle items flipped while the menu is open (by index), so the switch moves without the caller rebuilding the items.
   let toggled = $state([])
   const isOn = (i) => toggled[i] ?? !!items[i].checked
@@ -34,24 +53,41 @@
       top = y
     if (left + r.width > innerWidth - 8) left = flipX - r.width
     if (top + r.height > innerHeight - 8) top = innerHeight - 8 - r.height
-    node.style.left = `${Math.max(8, left)}px`
-    node.style.top = `${Math.max(8, top)}px`
+    // On whole device pixels: a submenu placed from its item's box lands on fractions of one, where text snaps to the
+    // pixel grid but borders (a check box's) don't, so the two drift apart by up to half a pixel.
+    const snap = (v) => Math.round(Math.max(8, v) * devicePixelRatio) / devicePixelRatio
+    node.style.left = `${snap(left)}px`
+    node.style.top = `${snap(top)}px`
     if (autofocus) tick().then(() => focusAt(usable[0]))
   }
 
-  function focusAt(i) {
+  function focusAt(i, options) {
     if (i == null) return
-    buttons[i]?.focus()
+    buttons[i]?.focus(options)
   }
 
   function step(from, delta) {
     if (!usable.length) return
     const at = usable.indexOf(from)
     const next = at < 0 ? (delta > 0 ? 0 : usable.length - 1) : (at + delta + usable.length) % usable.length
-    focusAt(usable[next])
+    keyTo(usable[next])
+  }
+
+  /** The keyboard moved onto item i. As the pointer does, it shows the item's submenu without going into it (→ or
+   *  Enter does), but at once, and closes the one it left at once too. */
+  function keyTo(i) {
+    if (i == null) return
+    focusAt(i)
+    if (items[i].children) {
+      if (sub?.index !== i) openSub(i)
+    } else if (sub) {
+      holdSub()
+      sub = null
+    }
   }
 
   function openSub(i, focus = false) {
+    holdSub()
     const r = buttons[i].getBoundingClientRect()
     sub = { index: i, x: r.right - 4, y: r.top - 5, flipX: r.left + 4, focus }
   }
@@ -83,10 +119,10 @@
         step(i, -1)
         break
       case 'Home':
-        focusAt(usable[0])
+        keyTo(usable[0])
         break
       case 'End':
-        focusAt(usable.at(-1))
+        keyTo(usable.at(-1))
         break
       case 'ArrowRight':
         if (items[i]?.children) openSub(i, true)
@@ -106,23 +142,64 @@
         if (e.key.length === 1 && /\S/.test(e.key)) {
           const k = e.key.toLowerCase()
           const order = usable.slice(usable.indexOf(i) + 1).concat(usable.slice(0, usable.indexOf(i) + 1))
-          focusAt(order.find((j) => items[j].label.toLowerCase().startsWith(k)))
+          keyTo(order.find((j) => items[j].label.toLowerCase().startsWith(k)))
         } else return
     }
+    keying = true
     e.preventDefault()
     e.stopPropagation()
   }
 
+  /** The pointer moved over item i. Focus follows the pointer (so the keyboard carries on from where it is), on every
+   *  move rather than on entering, so an item the keyboard has just left takes the highlight back as soon as the mouse
+   *  moves. The highlight itself is painted by :hover in the same frame; focus only has to catch up. */
   function hover(i) {
-    if (items[i].separator || items[i].disabled) return
-    focusAt(i)
-    if (items[i].children) openSub(i)
-    else sub = null
+    keying = false
+    subLater(items[i].children && !items[i].disabled ? i : null)
+    if (items[i].disabled) release()
+    else if (document.activeElement !== buttons[i]) focusAt(i, { preventScroll: true })
+  }
+
+  /** The pointer wants item i's submenu (null: none) shown: after a moment, once per change of mind. */
+  function subLater(i) {
+    if (i === pending) return
+    holdSub()
+    if (i === (sub?.index ?? null)) return
+    // Already browsing submenus: the next one replaces the open one straight away.
+    if (sub && i != null) return openSub(i)
+    pending = i
+    subTimer = setTimeout(
+      () => {
+        pending = undefined
+        if (i == null) sub = null
+        else openSub(i)
+      },
+      i == null ? SUB_CLOSE : SUB_OPEN,
+    )
+  }
+
+  /** Keeps the submenu as it is. */
+  function holdSub() {
+    clearTimeout(subTimer)
+    pending = undefined
+  }
+
+  /** Nothing of this menu is under the pointer: drop the highlight, keeping focus in the menu for the keyboard. The
+   *  submenu stays as it is (the pointer may be on its way into it). */
+  function leave() {
+    holdSub()
+    release()
+  }
+
+  function release() {
+    if (buttons.includes(document.activeElement)) menuEl?.focus({ preventScroll: true })
   }
 </script>
 
 <div
+  bind:this={menuEl}
   class="ctx-menu"
+  class:keying
   role="menu"
   aria-label={label}
   tabindex="-1"
@@ -130,6 +207,8 @@
   {@attach place}
   transition:pop|global={{ from: origin, start: 0.96, distance: 0 }}
   {onkeydown}
+  onpointerenter={() => onenter?.()}
+  onpointerleave={leave}
   oncontextmenu={(e) => e.preventDefault()}
 >
   {#each items as item, i (i)}
@@ -145,7 +224,7 @@
         target="_blank"
         rel="noopener"
         onclick={() => activate(i)}
-        onpointerenter={() => hover(i)}
+        onpointermove={() => hover(i)}
       >
         <span class="check" aria-hidden="true"
           >{#if item.icon}<Icon name={item.icon} size="sm" />{/if}</span
@@ -167,10 +246,11 @@
         disabled={item.disabled}
         tabindex="-1"
         onclick={(e) => activate(i, e)}
-        onpointerenter={() => hover(i)}
+        onpointermove={() => hover(i)}
       >
         <span class="check"
-          >{#if item.checked && !item.toggle}<Icon name="check" size="sm" />{:else if item.icon}<Icon name={item.icon} size="sm" />{/if}</span
+          >{#if item.checked !== undefined && !item.toggle}<span class="box" aria-hidden="true"><Icon name="checkBold" size="sm" /></span
+            >{:else if item.icon}<Icon name={item.icon} size="sm" />{/if}</span
         >
         <span class="label">{item.label}</span>
         {#if item.toggle}<span class="knob" aria-hidden="true"></span>{:else if item.children}<span class="hint"><Icon name="caretRight" size="sm" /></span>{:else if item.hint}<span class="hint">{item.hint}</span>{/if}
@@ -191,8 +271,10 @@
       level={level + 1}
       autofocus={sub.focus}
       {onclose}
+      onenter={holdSub}
       onback={() => {
         const i = sub.index
+        holdSub()
         sub = null
         focusAt(i)
       }}
@@ -227,7 +309,7 @@
     box-sizing: border-box;
     width: 100%;
     display: grid;
-    grid-template-columns: 14px 1fr auto;
+    grid-template-columns: 16px 1fr auto;
     align-items: center;
     gap: 8px;
     min-height: 32px;
@@ -238,15 +320,20 @@
     font-weight: var(--w-medium);
     text-decoration: none;
   }
+  /* The item under the pointer lights up on :hover, painted in the frame the pointer lands on, and the one the
+     keyboard is on by :focus (focus follows the pointer, so it is usually the same item). The item whose submenu is
+     open stays lit while the pointer or keyboard is in that submenu, or off the menu, but not while another item here
+     is under them. */
   .item:focus,
-  .item.open {
+  .ctx-menu:not(.keying) .item:not(:disabled):hover,
+  .ctx-menu:not(:has(.item:is(:hover, :focus))) .item.open {
     background: var(--control-3);
     outline: none;
   }
   .item :global(.icon) {
     color: var(--muted);
   }
-  .item:focus-visible {
+  .keying .item:focus-visible {
     box-shadow: inset 0 0 0 2px var(--accent);
   }
   .item:disabled {
@@ -264,6 +351,50 @@
   .check {
     display: inline-flex;
     color: var(--accent);
+  }
+  /* A checkable item's box, as OptionList's: hidden on items that are neither checked nor under the pointer or
+     keyboard, so a column of empty boxes doesn't crowd the menu; brand-filled with a tick once checked. */
+  .box {
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    box-sizing: border-box;
+    border: 1px solid var(--faint);
+    border-radius: calc(var(--r-sm) - 2px);
+    background: var(--control-1);
+    opacity: 0;
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+  .box :global(.icon) {
+    color: var(--accent-ink);
+    opacity: 0;
+    scale: 0.5;
+    transition:
+      opacity var(--dur) var(--ease-out),
+      scale var(--dur) var(--ease-out);
+  }
+  .item:focus .box,
+  .ctx-menu:not(.keying) .item:hover .box,
+  [aria-checked='true'] .box {
+    opacity: 1;
+  }
+  [aria-checked='true'] .box {
+    border-color: var(--brand);
+    background: var(--brand);
+  }
+  [aria-checked='true'] .box :global(.icon) {
+    opacity: 1;
+    scale: 1;
+  }
+  @media (forced-colors: active) {
+    .box {
+      opacity: 1;
+      border-color: CanvasText;
+    }
+    [aria-checked='true'] .box {
+      background: Highlight;
+    }
   }
   .label {
     overflow: clip;

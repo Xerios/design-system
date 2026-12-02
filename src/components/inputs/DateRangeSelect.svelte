@@ -108,10 +108,20 @@
   // Whether the keyboard is moving through the list (its row then shows the keyed ring, css/atoms.css); the pointer
   // moving over the list turns it off.
   let keyboard = $state(false)
+  // The pointer is over the list but not on an option (a heading, a separator, the padding): no row is lit there, as
+  // the last one it was on would look as if it were still under it. The keyboard's row is kept, and lit again by the
+  // next key or the pointer coming back onto a row.
+  let offRow = $state(false)
+  const lit = $derived(keyboard || !offRow)
+  const overList = (/** @type {PointerEvent} */ e) => {
+    keyboard = false
+    offRow = !(/** @type {Element} */ (e.target).closest('[role="option"]'))
+  }
 
   async function show(byKeyboard = false) {
     if (disabled || empty) return
     keyboard = byKeyboard
+    offRow = false
     first = null
     pointed = null
     active = Math.max(0, newest.indexOf(value[1]))
@@ -212,14 +222,14 @@
     data-i={i}
     role="option"
     aria-selected={inSpan}
-    class:active={i === active}
-    class:held={edge && i === active}
+    class:active={lit && i === active}
+    class:held={lit && edge && i === active}
     class:keyed={keyboard && !edge && i === active}
     class:edge
     class:between={inSpan && !edge}
     class:span-top={!!span && day === span[1]}
     class:span-bottom={!!span && day === span[0]}
-    onpointerenter={() => ((active = i), first && (pointed = day))}
+    onpointermove={() => i !== active && ((active = i), first && (pointed = day))}
     onclick={() => pick(day)}
   >
     {formatShort(day)}
@@ -274,7 +284,7 @@
         aria-describedby="{id}-hint"
         aria-activedescendant="{id}-opt-{active}"
         onkeydown={onListKey}
-        onpointermove={() => (keyboard = false)}
+        onpointermove={overList}
         onfocus={() => list?.matches(':focus-visible') && (keyboard = true)}
       >
         <!-- The span's band, behind its rows from end to end (see .band). -->
