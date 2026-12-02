@@ -157,6 +157,65 @@ export function datePresets() {
   ]
 }
 
+/**
+ * The span of days a period id stands for, as [from, to] (ISO days, today's date at the time of the call): what a
+ * date-range filter (FilterBar's kind 'period') stores when it means "the last 7 days" rather than fixed days, so it
+ * keeps its meaning when it is saved and read again days later. Ids:
+ *   'today', 'yesterday'
+ *   'last-7d', 'last-2w', 'last-3m', 'last-1y': the last n days, weeks, months or years, today included
+ *   'this-week', 'this-month', 'this-year': from the start of it to today (weeks start on the user's locale's first day)
+ *   'previous-week', 'previous-month', 'previous-year': the whole one before
+ * A [from, to] pair of ISO days (a custom range) comes back as it is, in order. null for anything else.
+ * @param {string | [string, string] | null | undefined} value
+ * @returns {[string, string] | null}
+ */
+export function periodRange(value) {
+  if (Array.isArray(value)) {
+    const [a, b] = value
+    if (!parse(a) || !parse(b)) return null
+    return a <= b ? [a, b] : [b, a]
+  }
+  const now = today()
+  if (value === 'today') return [now, now]
+  if (value === 'yesterday') return [addDays(now, -1), addDays(now, -1)]
+  const last = /^last-(\d+)([dwmy])$/.exec(value ?? '')
+  if (last) {
+    const n = Number(last[1])
+    if (!n) return null
+    const unit = last[2]
+    const from = unit === 'd' ? addDays(now, 1 - n) : unit === 'w' ? addDays(now, 1 - n * 7) : addDays(addMonths(now, -(unit === 'y' ? n * 12 : n)), 1)
+    return [from, now]
+  }
+  const named = /^(this|previous)-(week|month|year)$/.exec(value ?? '')
+  if (!named) return null
+  const [, which, unit] = named
+  /** The first day of the unit holding a day. @param {string} day */
+  const start = (day) =>
+    unit === 'year' ? `${day.slice(0, 4)}-01-01` : unit === 'month' ? monthOf(day) : addDays(day, -((weekday(day) - (firstDayOfWeek() % 7) + 7) % 7))
+  const first = start(now)
+  if (which === 'this') return [first, now]
+  const before = start(addDays(first, -1))
+  return [before, addDays(first, -1)]
+}
+
+/**
+ * Ready-made periods for a date-range filter (FilterBar's kind 'period'): [{ value, label }], value an id for
+ * periodRange. The filter adds "Custom range" after them.
+ * @returns {{ value: string, label: string }[]}
+ */
+export function periodPresets() {
+  return [
+    { value: 'today', label: 'Today' },
+    { value: 'yesterday', label: 'Yesterday' },
+    { value: 'last-7d', label: 'Last 7 days' },
+    { value: 'last-30d', label: 'Last 30 days' },
+    { value: 'last-3m', label: 'Last 3 months' },
+    { value: 'this-month', label: 'This month' },
+    { value: 'previous-month', label: 'Last month' },
+    { value: 'this-year', label: 'This year' },
+  ]
+}
+
 const utc = { timeZone: 'UTC' }
 /** '18 Nov 2026' in the user's language. @param {string} day */
 export const formatDay = (day) => new Intl.DateTimeFormat(undefined, { ...utc, dateStyle: 'medium' }).format(parse(day) ?? undefined)

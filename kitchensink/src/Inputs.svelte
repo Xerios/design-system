@@ -29,7 +29,7 @@
   import Icon from '@xerios/design-system/components/Icon.svelte'
   import { fieldErrors } from '@xerios/design-system/lib/field-errors.svelte.js'
   import { FIRST_INVALID } from '@xerios/design-system/lib/invalid.js'
-  import { addDays, today } from '@xerios/design-system/lib/dates.js'
+  import { addDays, addMonths, today } from '@xerios/design-system/lib/dates.js'
 
   let name = $state('')
   let search = $state('')
@@ -49,6 +49,9 @@
   let stay = $state(/** @type {[string, string]} */ (['', '']))
   let slot = $state('')
   let sundayDue = $state('')
+  let fixedDue = $state('')
+  /** This month, from today to its last day: the calendar's month and year have nothing else to offer. */
+  const monthEnd = addDays(addMonths(today().slice(0, 7) + '-01', 1), -1)
   let runs = $state(/** @type {[string, string]} */ (['', '']))
   let plan = $state('team')
   let topics = $state(['deploys', 'mentions'])
@@ -99,13 +102,15 @@
     { key: 'level', label: 'Seniority', icon: 'steps', options: LEVELS, plural: 'levels' },
     { key: 'company', label: 'Company', icon: 'buildings', options: COMPANIES, plural: 'companies' },
     { key: 'posted', label: 'Posted', icon: 'clock', kind: 'date' },
+    { key: 'applied', label: 'Applied', icon: 'calendar', kind: 'period' },
     { key: 'words', label: 'Keywords', icon: 'search', kind: 'text', operators: ['contain', "don't contain"] },
     { key: 'salary', label: 'Salary', icon: 'currencyEur', kind: 'custom', operators: ['is above', 'less than'], format: (k) => euros(k) },
-    { key: 'easy', label: 'Easy apply', icon: 'cursorClick', kind: 'boolean' },
-    { key: 'visa', label: 'Visa sponsorship', icon: 'briefcase', kind: 'boolean' },
+    { key: 'easy', label: 'Easy apply', icon: 'cursorClick', tone: 'success', kind: 'boolean', implicit: 'only' },
+    { key: 'visa', label: 'Visa sponsorship', icon: 'briefcase', tone: 'info', kind: 'boolean' },
   ]
   let filters = $state([
     { field: 'posted', op: 'after', value: '-3d' },
+    { field: 'applied', op: 'within', value: 'last-7d' },
     { field: 'mode', op: 'is any of', value: ['remote'] },
   ])
   let manyFilters = $state([
@@ -113,6 +118,8 @@
     { field: 'words', op: 'contain', value: ['svelte', 'typescript'] },
     { field: 'salary', op: 'is above', value: 70 },
     { field: 'easy', op: 'only', value: true },
+    { field: 'visa', op: 'only', value: true },
+    { field: 'applied', op: 'within', value: [addDays(today(), -20), addDays(today(), -6)] },
   ])
   let noFilters = $state([])
   let recentFilters = $state([{ field: 'mode', op: 'is any of', value: ['remote'] }])
@@ -130,6 +137,7 @@
   let chipOp = $state('is')
   let chipStages = $state(['applied'])
   let chipGone = $state(false)
+  let remoteOp = $state('included')
   let picked = $state(['applied', 'interview'])
   let pickedCompanies = $state(['foxglove'])
   let pickedLevel = $state('senior')
@@ -464,6 +472,9 @@
     <Case label="Weeks from Sunday (weekStart: 7)">
       <DatePicker bind:value={sundayDue} id="ks-sunday" label="Delivery" weekStart={7} />
     </Case>
+    <Case label="Only this month: its month and year can't change">
+      <DatePicker bind:value={fixedDue} id="ks-fixed" label="Pick-up" min={today()} max={monthEnd} />
+    </Case>
   </Demo>
   <Demo label="Date range picker" description="A start and an end date.">
     <DateRangePicker bind:value={stay} id="ks-stay" label="Stay" />
@@ -518,13 +529,13 @@
     </Case>
   </Demo>
   <Demo label="Filter bar" description="The applied filters as chips, and a button to add one." wide>
-    <Case label="Applied filters: a relative date and a list of values">
+    <Case label="Applied filters: a relative date, a period (Last 7 days, or a custom range) and a list of values">
       <FilterBar bind:filters fields={FIELDS} label="Job filters" panel={salaryPanel} summary={salarySummary} history="ks-jobs" />
     </Case>
     <Case label="Recent filters lead the add list (the most used first), and a boolean field flips in place">
       <FilterBar bind:filters={recentFilters} fields={FIELDS} label="Job filters" panel={salaryPanel} summary={salarySummary} history={seeded} />
     </Case>
-    <Case label="Several values, typed keywords and a custom field (salary, with a slider)">
+    <Case label="Several values, typed keywords, a custom field (salary, with a slider), a custom range, and booleans with toned icons (Easy apply leaves its condition unsaid)">
       <FilterBar bind:filters={manyFilters} fields={FIELDS} label="Job filters" panel={salaryPanel} summary={salarySummary} />
     </Case>
     <Case label="Nothing filtered yet (the custom field is left out without a panel snippet)">
@@ -547,6 +558,16 @@
           {#snippet panel()}<OptionList bind:value={chipStages} options={STAGES} label="Application" />{/snippet}
         </FilterChip>
       {/if}
+    </Case>
+    <Case label="Its condition left unsaid (implicit) until another is picked on the field's name; a toned icon">
+      <FilterChip
+        field={{ label: 'Remote', icon: 'globe', tone: 'info' }}
+        operator={remoteOp}
+        operators={['included', 'excluded']}
+        implicit="included"
+        onoperator={(op) => (remoteOp = op)}
+        onremove={() => (remoteOp = 'included')}
+      />
     </Case>
     <Case label="One condition, a value with no editor">
       <FilterChip field={{ label: 'Role', icon: 'briefcase' }} operator="is" onremove={() => {}}>

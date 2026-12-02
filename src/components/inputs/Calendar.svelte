@@ -25,7 +25,8 @@
    * The month and the year in the head are dropdowns (Select, ghost): the months that hold a day that can be picked,
    * and the years from min to max (without them, 3 years back to 1 ahead, and the year shown when it is further), with
    * a search field when there are more than 8. Picking a year whose
-   * month has nothing to pick moves to its nearest month that does. Keyboard in them: as Select's.
+   * month has nothing to pick moves to its nearest month that does. Either is disabled while it has only the one shown
+   * to offer (min and max in the same year, or in the same month). Keyboard in them: as Select's.
    * The day under the pointer or the keyboard shows the held ring (css/atoms.css): set --held-gap to the surface the
    * calendar sits on when that isn't a floating panel's (--elevated).
    */
@@ -397,9 +398,9 @@
     <span class="title">
       {#each headParts as part (part.type)}
         {#if part.type === 'month'}
-          <Select class="head-pick" ghost hideLabel search={false} id="{uid}-month-pick" label="Month" options={monthOptions} bind:value={() => monthIndex(month), pickMonth} />
+          <Select class="head-pick" ghost hideLabel search={false} id="{uid}-month-pick" label="Month" options={monthOptions} disabled={monthOptions.length < 2} bind:value={() => monthIndex(month), pickMonth} />
         {:else}
-          <Select class="head-pick data" ghost hideLabel id="{uid}-year-pick" label="Year" options={yearOptions} bind:value={() => yearOf(month), pickYear} />
+          <Select class="head-pick data" ghost hideLabel id="{uid}-year-pick" label="Year" options={yearOptions} disabled={yearOptions.length < 2} bind:value={() => yearOf(month), pickYear} />
         {/if}
       {/each}
     </span>
@@ -488,6 +489,14 @@
     min-height: 28px;
     padding: 0 4px 0 8px;
     font-weight: var(--w-semibold);
+  }
+  /* With only the one shown to offer, a dropdown reads as the plain title: no edge, no caret, no hand. */
+  .title :global(.trigger.head-pick:disabled) {
+    border-color: transparent;
+    cursor: default;
+  }
+  .title :global(.trigger.head-pick:disabled .caret) {
+    display: none;
   }
   .title :global(.trigger.head-pick.data) {
     font-family: var(--font-data);

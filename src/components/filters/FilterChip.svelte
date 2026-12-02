@@ -11,20 +11,28 @@
    *     {#snippet panel({ close })}<OptionList bind:value={f.value} options={STATUSES} label="Status" />{/snippet}
    *   </FilterChip>
    *
-   * field: { label, icon? } (an Icon name). operator: the condition shown ("is", "after", "is above"). operators: the
+   * field: { label, icon?, tone? } (an Icon name; `tone` colours it through [data-tone], as OptionList's options).
+   * operator: the condition shown ("is", "after", "is above"), muted between the field and the value. operators: the
    * conditions it can switch to; with more than one the condition is a select whose list opens over the chip, the
    * chosen condition on top of its own text (where the browser supports appearance: base-select; elsewhere the native
-   * list), else plain text. onoperator(op). onremove(): the ✕ (removeLabel names it, default "Remove filter").
+   * list), else plain text. onoperator(op).
+   * implicit: a condition the chip leaves unsaid (off by default): while it is the operator there is no condition
+   * segment ("Easy apply | ✕" rather than "Easy apply | only | ✕"), and a press on the field's name opens the list of
+   * conditions; any other shows as usual ("Easy apply | excluded | ✕"). onremove(): the ✕ (removeLabel names it, default "Remove filter").
    * open (bindable): whether the value's panel is open. onclose(): after the panel closes, however it closed.
    * value: snippet drawing the value on its button. panel: snippet ({ close }) drawing the editor in the panel; close()
    * closes it and puts the focus back on the value. Without an operator or a value the chip leaves that part out
    * (a filter that is on or off: "Easy apply | only | ✕").
-   * focus(): puts the focus on the value button (else the condition, else the ✕).
-   * Keyboard: the condition, the value and the ✕ are in the tab order. On the condition, Enter, Space or the arrows
+   * focus(part?): puts the focus on the value button (else the condition, else the ✕), or with 'chip' on the chip itself.
+   * The chip itself takes the focus too, from Tab or a press on a part that isn't a control (the field's name), and is
+   * ringed while it has it. Keyboard: on the chip, Enter opens the condition's list (or, with no condition to choose,
+   * the value's panel), and Delete or Backspace removes the filter (onremove). After it, the condition (on the field's
+   * name while it is unsaid), the value and the ✕ are in the tab order. On the condition, Enter, Space or the arrows
    * open its list, as on any select. On the value, Enter, Space or ArrowDown opens the panel; Esc in it closes it, and
    * Tab past its last control closes it and moves on. The group is named by its parts ("Status is Done").
    * Other attributes (class…) and attachments go to the group.
    */
+  import { tick } from 'svelte'
   import Icon from '../Icon.svelte'
   import AnchoredPanel from '../AnchoredPanel.svelte'
   import { tooltip } from '../../lib/tooltip.js'
@@ -32,9 +40,10 @@
 
   /**
    * @typedef {object} Props
-   * @property {{ label: string, icon?: string }} field
+   * @property {{ label: string, icon?: string, tone?: string }} field
    * @property {string} [operator]
    * @property {string[]} [operators]
+   * @property {string} [implicit]
    * @property {(op: string) => void} [onoperator]
    * @property {() => void} onremove
    * @property {string} [removeLabel]
@@ -48,6 +57,7 @@
     field,
     operator,
     operators = [],
+    implicit,
     onoperator,
     onremove,
     removeLabel = 'Remove filter',
@@ -66,10 +76,28 @@
   let opSelect = $state()
   /** @type {HTMLButtonElement | undefined} */
   let removeButton = $state()
+  /** @type {HTMLDivElement | undefined} */
+  let root = $state()
   const choosable = $derived(operators.length > 1)
+  /** The condition left unsaid: no segment of its own. */
+  const unsaid = $derived(!!operator && operator === implicit)
 
-  export function focus() {
-    ;(valueButton ?? opSelect ?? removeButton)?.focus()
+  /** @param {'chip'} [part] */
+  export function focus(part) {
+    if (part === 'chip') root?.focus()
+    else (valueButton ?? opSelect ?? removeButton)?.focus()
+  }
+
+  /** Keys on the chip itself (not on its parts, which keep their own). @param {KeyboardEvent} e */
+  function onChipKey(e) {
+    if (e.target !== e.currentTarget || e.ctrlKey || e.metaKey || e.altKey) return
+    if (e.key === 'Enter') {
+      if (opSelect) opSelect.open()
+      else if (panel && valueButton) open = true
+      else return
+    } else if (e.key === 'Delete' || e.key === 'Backspace') onremove()
+    else return
+    e.preventDefault()
   }
 
   /** @param {boolean} refocus */
@@ -78,6 +106,15 @@
     open = false
     if (refocus) valueButton?.focus()
     onclose?.()
+  }
+
+  /** A condition picked. Moving to or from the unsaid one swaps the select for another (over the name, or a segment of
+   *  its own), so the focus follows it to the new one. @param {string} op */
+  async function pickOperator(op) {
+    const was = unsaid
+    onoperator?.(op)
+    await tick()
+    if (unsaid !== was && !root?.contains(document.activeElement)) opSelect?.focus()
   }
 
   /** @param {KeyboardEvent} e */
@@ -89,26 +126,42 @@
   }
 </script>
 
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+<!-- Focusable on purpose: the chip is one thing to act on as a whole (Enter, Delete), named by its parts. -->
 <div
+  bind:this={root}
   class={['filter-chip', className]}
   role="group"
-  aria-labelledby={[`${uid}-name`, operator && `${uid}-op`, value && `${uid}-value`].filter(Boolean).join(' ')}
+  tabindex="0"
+  aria-keyshortcuts="Enter Delete Backspace"
+  aria-labelledby={[`${uid}-name`, operator && !unsaid && `${uid}-op`, value && `${uid}-value`].filter(Boolean).join(' ')}
   {...rest}
+  onkeydown={onChipKey}
 >
-  <span class="seg field" id="{uid}-field">
-    {#if field.icon}<Icon name={field.icon} size="sm" />{/if}
+  <span class="seg field" class:covered={unsaid && choosable} id="{uid}-field">
+    {#if field.icon}<span class="field-icon" data-tone={field.tone}><Icon name={field.icon} size="sm" /></span>{/if}
     <span class="name" id="{uid}-name">{field.label}</span>
+    {#if unsaid && choosable}
+      <ConditionSelect
+        bind:this={opSelect}
+        cover
+        label="{field.label} condition"
+        value={operator}
+        options={operators}
+        onchange={pickOperator}
+      />
+    {/if}
   </span>
-  {#if operator && choosable}
+  {#if operator && !unsaid && choosable}
     <ConditionSelect
       bind:this={opSelect}
       id="{uid}-op"
       label="{field.label} condition"
       value={operator}
       options={operators}
-      onchange={(op) => onoperator?.(op)}
+      onchange={pickOperator}
     />
-  {:else if operator}
+  {:else if operator && !unsaid}
     <span class="seg op" id="{uid}-op">{operator}</span>
   {/if}
   {#if value}
@@ -150,6 +203,12 @@
     font: var(--w-medium) 12px/14px var(--font-body);
     white-space: nowrap;
   }
+  /* The chip itself, focused (by Tab or a press on its name): ringed as a focused control is, whichever way it got the
+     focus, since Enter and Delete then act on it. */
+  .filter-chip:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
   /* Every part keeps its width but the value, which gives way when the chip is short of room (an ellipsis). */
   .seg {
     flex: none;
@@ -161,7 +220,7 @@
     border: 0;
     border-radius: 0;
     background: none;
-    color: var(--fg-2);
+    color: var(--fg);
     font: inherit;
     transition:
       background-color var(--dur) var(--ease-out),
@@ -181,12 +240,35 @@
     border-start-end-radius: inherit;
     border-end-end-radius: inherit;
   }
-  .field :global(.icon) {
+  .field-icon {
+    display: inline-flex;
     color: var(--muted);
   }
-  /* As readable as the field name beside it (it is a button too); hovering changes only the fill. */
+  .field-icon[data-tone] {
+    color: var(--tone);
+  }
+  /* The condition, a step back (--fg-2) between the field and the value it joins (they lead), as ConditionSelect draws it. */
   .op {
     color: var(--fg-2);
+  }
+  /* The field's name with the condition's select laid over it (ConditionSelect's cover): the segment shows its states. */
+  .field.covered {
+    position: relative;
+    cursor: pointer;
+  }
+  .field.covered:has(:global(.condition-select:hover)) {
+    background: var(--control-3);
+  }
+  .field.covered:has(:global(.condition-select:active)) {
+    background: var(--control-4);
+  }
+  /* A rule of its own: a browser without :open drops the whole rule. */
+  .field.covered:has(:global(.condition-select:open)) {
+    background: var(--control-4);
+  }
+  .field.covered:has(:global(.condition-select:focus-visible)) {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
   }
   /* clip, not hidden: an element with overflow: hidden is a scroll container, which Chrome may put on a layer of its own
      while the pointer is over it, redrawing its text with other smoothing (the text seems to shift as it is hovered). */

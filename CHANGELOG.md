@@ -7,6 +7,39 @@ patch. Breaking entries are marked **Breaking** and say what to change in an app
 
 ## [Unreleased]
 
+### Added
+
+- `FilterBar`: `kind: 'period'` fields filter by a span of days: ready-made periods (Today, Yesterday, Last 7 days,
+  Last 30 days, Last 3 months, This month, Last month, This year, or your own `presets`) stored by id (`'last-7d'`),
+  so a saved filter still means "the last 7 days" when it is loaded days later, and "Custom range" last, which opens a
+  calendar beside the list for two presses (the value is then `[from, to]`). Conditions default to within / not within.
+- `periodRange(value)` and `periodPresets()` (lib/dates.js): the `[from, to]` days a period id (`'today'`,
+  `'last-7d'`, `'this-month'`, `'previous-year'`…) or a custom range stands for today, and the default periods.
+- `FilterChip`: `implicit`, a condition the chip leaves unsaid: while it is the operator the chip is just the field,
+  value and ✕ ("Easy apply | ✕"), and a press on the field's name opens the conditions, just after the name (where
+  the condition would show), leaving it in sight. `FilterBar` fields take it
+  too (off by default), and the recent list leaves it out.
+- `FilterChip`: the chip itself takes the focus (Tab, or a press on the field's name) and is ringed while it has it;
+  there Enter opens the condition's list (or the value's panel when there is no condition to choose) and Delete or
+  Backspace removes the filter. In `FilterBar`, removing one that way moves the focus to the next chip, so Delete goes
+  on removing. `focus('chip')` focuses the chip itself.
+- `FilterChip`: `field.tone`, and `FilterBar`: a field's `tone`, colour the field's icon (on the chip, the add list and
+  the value step's header) through `[data-tone]`.
+
+### Changed
+
+- `FilterChip`, `FilterBar`: the field's name is `--fg`, as the value is, and the condition between them `--fg-2`, so
+  they lead; the condition comes up to `--fg` while hovered, open or focused from the keyboard.
+- `FilterBar`: a text filter's words on its chip are `--fg`, as bright as any other value.
+- `FilterBar`: chips scale in as a filter is added and out as it is removed, and the chips after it and the add
+  button slide to their new places (none under reduced motion); a change to a filter's value or condition isn't
+  animated. Each chip and the add button now sit in a box of
+  their own (`.slot`) inside the row, so a selector such as `.filter-bar > .filter-chip` needs a `.slot` between.
+- `OptionList`: a `muted` row (a field already filtered by, in FilterBar's add list) is faded as a whole, its icon
+  included, rather than its text drawn in `--muted`.
+- `Calendar` (and `DatePicker`, `DateRangePicker`): the month or year dropdown in the head is disabled, drawn as plain
+  title text, when it has only the one shown to offer (min and max in the same year or month).
+
 ## [0.3.1] - 2026-11-28
 
 ### Nothingburger

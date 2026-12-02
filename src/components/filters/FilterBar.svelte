@@ -14,27 +14,37 @@
    *   <FilterBar bind:filters fields={[
    *     { key: 'status', label: 'Status', icon: 'circleDashed', options: [{ value: 'open', label: 'Open', icon: 'checkCircle', tone: 'success', hint: '12 items' }, …], plural: 'statuses' },
    *     { key: 'created', label: 'Created', icon: 'calendar', kind: 'date' },
+   *     { key: 'updated', label: 'Updated', icon: 'calendar', kind: 'period' },
    *     { key: 'words', label: 'Keywords', icon: 'search', kind: 'text' },
    *   ]} />
    *
-   * fields: [{ key, label, icon?, kind?, options?, operators?, plural?, presets?, search?, format? }]. kind:
+   * fields: [{ key, label, icon?, tone?, kind?, options?, operators?, implicit?, plural?, presets?, search?, format? }].
+   * icon: an Icon name, on the chip, the add list and the value step's header; tone colours it there ([data-tone]:
+   * success, warning, danger, info, neutral or an app's own). kind:
    *   'options' (the default): ticks values of `options` (OptionList's shape: { value, label, icon?, tone?, hint? });
    *     the filter's value is an array. The chip shows the values with their icons, up to three while their labels are
    *     short (24 characters together), else their icons and "4 {plural}" (default "values"). Conditions default to ['is', 'is not']. `search` as OptionList's.
    *   'date': a day from `presets` ([{ value, label }], default datePresets() in lib/dates.js: 1 day ago … 3 months ago)
    *     or a calendar; the value is a relative id ('-3d') or an ISO day, relativeDay(value) turns either into a day.
    *     Conditions default to ['after', 'before'].
+   *   'period': a span of days: a ready-made period from `presets` ([{ value, label }], default periodPresets() in
+   *     lib/dates.js: Today, Yesterday, Last 7 days … This year), stored by id ('last-7d') so a saved filter keeps its
+   *     meaning days later, or "Custom range", last, which opens a calendar for two presses; that value is [from, to]
+   *     (ISO days). periodRange(value) turns either into [from, to]. Conditions default to ['within', 'not within'].
    *   'text': words typed into a TagInput (Enter or a comma adds one); the value is an array of strings, applied as each
    *     word is added. The chip shows them as small label chips (three, then "+2"). Conditions default to
    *     ['contains', 'does not contain'].
    *   'boolean': on or off, with a switch on its row of the add list that flips it in place (the list stays open, as a
    *     context menu's toggle does). On, it is { field, op, value: true } and its chip is the field, the condition and
-   *     a ✕ ("Easy apply | only"). Conditions default to ['only', 'excluded'].
+   *     a ✕ ("Easy apply | only"). Conditions default to ['only', 'excluded']; with `implicit: 'only'` the chip is
+   *     just the field and a ✕ while it is "only", and a press on its name opens the conditions.
    *   'custom': the `panel` snippet edits the value and `summary` draws it on the chip; `format(value)` puts it in words
    *     for the recent list (default String(value)). Conditions default to ['is'].
    *     Without a `panel` snippet a custom field can't be edited, so the add button leaves it out.
    * operators: the conditions to choose from, the first being where a new filter starts. The chip shows the condition
    *   between the field and the value ("Posted | after | 3 days ago"), a select of the others.
+   * implicit: a condition the chip leaves unsaid (FilterChip's `implicit`; off by default): no condition segment while it
+   *   is the filter's, a press on the field's name opening the conditions instead. The recent list leaves it out too.
    * filters (bindable): [{ field, op, value }], field a key of `fields`. The app applies them; this only edits them.
    * onchange(filters): after every edit. label: the row's accessible name ("Filters"). addLabel: the button's ("Add filter").
    * history: where the filters used are counted: a key (kept in memory, for the page's life) or a FilterHistory from
@@ -44,7 +54,10 @@
    * recent: how many recent filters show before "Show more" (default 3).
    * panel: snippet ({ filter, field, set, close }) for a custom field's editor: set(value) stores a value, close() closes.
    * summary: snippet ({ filter, field }) drawing a custom field's value on its chip (default: the value as text).
-   * Keyboard: the chips' parts and the add button are in the tab order. In the add panel, Enter or Space on a boolean
+   * A chip scales in as its filter is added and out as it goes, and the chips after it (and the add button) slide to
+   * their new places (lib/motion.js; none under reduced motion). A change to a filter's value or condition isn't
+   * animated: the chip and those after it take their new size and place at once.
+   * Keyboard: the chips, their parts and the add button are in the tab order (a chip's own keys: see FilterChip). In the add panel, Enter or Space on a boolean
    * field flips it, Shift+Delete (or Delete with nothing typed) forgets the recent filter the keyboard is on, and Tab
    * reaches the "Recent" heading. Backspace on a field's values goes back to the field list, unless it deletes something
    * there (typed text, a word). Removing a filter moves the focus
@@ -56,17 +69,19 @@
   import FilterChip from './FilterChip.svelte'
   import OptionList from './OptionList.svelte'
   import DateFilter from './DateFilter.svelte'
+  import PeriodFilter from './PeriodFilter.svelte'
   import TagInput from '../inputs/TagInput.svelte'
   import AnchoredPanel from '../AnchoredPanel.svelte'
   import Button from '../Button.svelte'
   import { composing } from '../../lib/dom.js'
+  import { durations, easings, motion, scale } from '../../lib/motion.js'
   import { tooltip } from '../../lib/tooltip.js'
   import { filterHistory, filterId } from '../../lib/filter-history.svelte.js'
-  import { datePresets, formatDay, relativeDay } from '../../lib/dates.js'
+  import { datePresets, formatDay, formatSpan, periodPresets, periodRange, relativeDay } from '../../lib/dates.js'
 
   /**
    * @typedef {{ value: any, label: string, icon?: string, tone?: string, hint?: string }} Option
-   * @typedef {{ key: string, label: string, icon?: string, kind?: 'options' | 'date' | 'text' | 'boolean' | 'custom', options?: Option[], operators?: string[], plural?: string, presets?: { value: string, label: string }[], search?: 'auto' | boolean, format?: (value: any) => string }} Field
+   * @typedef {{ key: string, label: string, icon?: string, tone?: string, kind?: 'options' | 'date' | 'period' | 'text' | 'boolean' | 'custom', options?: Option[], operators?: string[], implicit?: string, plural?: string, presets?: { value: string, label: string }[], search?: 'auto' | boolean, format?: (value: any) => string }} Field
    * @typedef {{ field: string, op: string, value: any }} Filter
    * @typedef {object} Props
    * @property {Field[]} fields
@@ -97,7 +112,7 @@
   const uid = $props.id()
   /** @type {HTMLButtonElement | undefined} */
   let addButton = $state()
-  /** @type {Record<string, { focus: () => void }>} */
+  /** @type {Record<string, { focus: (part?: 'chip') => void }>} */
   const chips = $state({})
   /** The field whose chip has its panel open. */
   let openKey = $state(/** @type {string | null} */ (null))
@@ -122,7 +137,7 @@
   /** @param {Field} f */
   const operatorsOf = (f) =>
     f.operators ??
-    { options: ['is', 'is not'], date: ['after', 'before'], text: ['contains', 'does not contain'], boolean: ['only', 'excluded'], custom: ['is'] }[kindOf(f)]
+    { options: ['is', 'is not'], date: ['after', 'before'], period: ['within', 'not within'], text: ['contains', 'does not contain'], boolean: ['only', 'excluded'], custom: ['is'] }[kindOf(f)]
 
   /** Marks a recent filter's value in the field list apart from the fields' keys. */
   const RECENT = '\u0000recent:'
@@ -144,11 +159,13 @@
   const listOptions = $derived([
     ...(hist?.collapsed ? [] : (allRecent ? recents : recents.slice(0, recent))).map(({ entry, field, value }) => {
       const said = describe(entry, field)
+      const op = entry.op === field.implicit ? '' : entry.op
       return {
         value,
-        label: [field.label, entry.op, said].filter(Boolean).join(' '),
-        parts: [field.label, entry.op, said],
+        label: [field.label, op, said].filter(Boolean).join(' '),
+        parts: [field.label, op, said],
         icon: field.icon,
+        tone: field.tone,
         top: true,
         removable: true,
       }
@@ -158,7 +175,7 @@
       : []),
     ...fields.filter(editable).map((f) => {
       const on = filters.some((x) => x.field === f.key)
-      return { value: f.key, label: f.label, icon: f.icon, muted: on && !isFlag(f), switch: isFlag(f) ? on : undefined }
+      return { value: f.key, label: f.label, icon: f.icon, tone: f.tone, muted: on && !isFlag(f), switch: isFlag(f) ? on : undefined }
     }),
   ])
   /** @param {any} v */
@@ -167,6 +184,34 @@
   const find = (key) => rows.find((x) => x.field === key)
   /** @param {string} key */
   const isHeld = (key) => held?.filter.field === key
+  /** The row's boxes: a chip per filter whose field is known, then the add button (a key no field can have). */
+  const slots = $derived([
+    ...rows.filter((f) => byKey.has(f.field)).map((filter) => ({ key: filter.field, filter })),
+    { key: '\u0000add', filter: null },
+  ])
+  /** The row's keys as last drawn, to tell a filter added or removed from a change to one's value or condition. */
+  let drawnKeys = ''
+  /** Whether the update being drawn adds or removes a chip. Plain variables, not state: nothing is drawn from them. */
+  let reshuffled = false
+  $effect.pre(() => {
+    const keys = slots.map((s) => s.key).join('\n')
+    if (keys === drawnKeys) return
+    reshuffled = drawnKeys !== ''
+    drawnKeys = keys
+    // Svelte measures and starts the moves in a microtask after the update; this runs after them.
+    setTimeout(() => (reshuffled = false))
+  })
+  /**
+   * Slides a chip (or the add button) from where it was to its new place, only as a chip is added or removed: Svelte
+   * calls this after every change to the row, a value making a chip wider included, and that shift isn't animated. A
+   * move, never a resize (svelte/animate's flip would also stretch a chip whose width changed).
+   * @param {Element} _node @param {{ from: DOMRect, to: DOMRect }} rects
+   */
+  function slideTo(_node, { from, to }) {
+    const [dx, dy] = [from.left - to.left, from.top - to.top]
+    if (!reshuffled || (!dx && !dy)) return { duration: 0 }
+    return { duration: motion(durations.short4), easing: easings.standard.standard, css: (/** @type {number} */ _t, /** @type {number} */ u) => `translate: ${u * dx}px ${u * dy}px;` }
+  }
 
   /** @param {Filter[]} next */
   function commitAll(next) {
@@ -253,12 +298,14 @@
   async function remove(key) {
     const at = rows.findIndex((x) => x.field === key)
     if (at < 0) return
+    // Removed from the chip itself (Delete on it): the next chip itself takes the focus, so Delete goes on removing.
+    const fromChip = !!document.activeElement?.matches('.filter-chip')
     if (openKey === key) openKey = null
     if (isHeld(key)) held = null
     commitAll(filters.filter((x) => x.field !== key))
     await tick()
     const next = rows[at] ?? rows[at - 1]
-    if (next) chips[next.field]?.focus()
+    if (next) chips[next.field]?.focus(fromChip ? 'chip' : undefined)
     else addButton?.focus()
   }
 
@@ -326,7 +373,8 @@
   /** How many values a chip spells out in full, and how long their labels may be together; past either, a count. */
   const SPELLED = { count: 3, chars: 24 }
   /** @param {Filter} filter @param {Field} field */
-  const presetOf = (filter, field) => (field.presets ?? datePresets()).find((p) => p.value === filter.value)
+  const presetOf = (filter, field) =>
+    (field.presets ?? (kindOf(field) === 'period' ? periodPresets() : datePresets())).find((p) => p.value === filter.value)
   /** @param {Filter} filter @param {Field} field */
   const isPreset = (filter, field) => !!presetOf(filter, field)
   /** A filter's value in words: a day, the labels of the values ticked, the words, or a custom field's format.
@@ -337,6 +385,10 @@
     if (kind === 'date') {
       const day = relativeDay(v)
       return presetOf(filter, field)?.label ?? (day ? formatDay(day) : String(v ?? ''))
+    }
+    if (kind === 'period') {
+      const span = periodRange(v)
+      return presetOf(filter, field)?.label ?? (span ? formatSpan(span[0], span[1]) : String(v ?? ''))
     }
     if (kind === 'boolean') return ''
     if (kind === 'options' && Array.isArray(v)) return v.map((x) => field.options?.find((o) => o.value === x)?.label ?? String(x)).join(', ')
@@ -359,6 +411,16 @@
     <DateFilter
       value={current.value}
       presets={field.presets ?? datePresets()}
+      label={field.label}
+      onpick={(v) => {
+        put(field.key, v)
+        close()
+      }}
+    />
+  {:else if kindOf(field) === 'period'}
+    <PeriodFilter
+      value={current.value}
+      presets={field.presets ?? periodPresets()}
       label={field.label}
       onpick={(v) => {
         put(field.key, v)
@@ -429,21 +491,26 @@
   {:else if kindOf(field) === 'custom' && summary}
     {@render summary({ filter, field })}
   {:else}
-    <span class="text" class:num={kindOf(field) === 'date' && !isPreset(filter, field)}>{describe(filter, field)}</span>
+    <span class="text" class:num={(kindOf(field) === 'date' || kindOf(field) === 'period') && !isPreset(filter, field)}>{describe(filter, field)}</span>
   {/if}
 {/snippet}
 
 <div class={['filter-bar', className]} role="group" aria-label={label} {...rest}>
-  {#each rows as filter (filter.field)}
-    {@const field = byKey.get(filter.field)}
-    {#if field}
+  {#each slots as slot (slot.key)}
+    <!-- A box per chip and one for the add button, so they animate as one row: a chip scales in and out where it is,
+         and the others (the button with them) slide to their new places. -->
+    <div class="slot" animate:slideTo transition:scale={{ start: 0.85, duration: durations.short3 }}>
+    {#if slot.filter}
+      {@const filter = slot.filter}
+      {@const field = /** @type {Field} */ (byKey.get(filter.field))}
       {#snippet editPanel(/** @type {{ close: () => void }} */ { close })}{@render editor(field, filter, close)}{/snippet}
       {#snippet chipValue()}<span class="summary">{@render shown(filter, field)}</span>{/snippet}
       <FilterChip
         bind:this={chips[filter.field]}
-        field={{ label: field.label, icon: field.icon }}
+        field={{ label: field.label, icon: field.icon, tone: field.tone }}
         operator={filter.op}
         operators={operatorsOf(field)}
+        implicit={field.implicit}
         onoperator={(op) => {
           update(field.key, { op })
           if (openKey !== field.key) used(field.key)
@@ -454,20 +521,22 @@
         panel={editable(field) && !isFlag(field) ? editPanel : undefined}
         value={isFlag(field) ? undefined : chipValue}
       />
+    {:else}
+      <Button
+        iconOnly
+        icon="funnel"
+        label={addLabel}
+        class="add"
+        aria-haspopup="dialog"
+        aria-expanded={!!adding}
+        onclick={() => void (adding ? closeAdding(true) : (adding = { key: null }))}
+        {@attach (node) => {
+          addButton = node
+        }}
+      />
     {/if}
+    </div>
   {/each}
-  <Button
-    iconOnly
-    icon="funnel"
-    label={addLabel}
-    class="add"
-    aria-haspopup="dialog"
-    aria-expanded={!!adding}
-    onclick={() => void (adding ? closeAdding(true) : (adding = { key: null }))}
-    {@attach (node) => {
-      addButton = node
-    }}
-  />
 </div>
 
 {#if adding && addButton}
@@ -481,7 +550,7 @@
             <!-- One button, chevron, icon and name: a press anywhere on it goes back. -->
             <button type="button" class="step-back" aria-label="Back to the fields" {@attach tooltip('Back to the fields')} onclick={() => backToFields(field.key)}>
               <span class="step-chevron"><Icon name="caretLeft" size="sm" /></span>
-              {#if field.icon}<span class="step-icon"><Icon name={field.icon} size="sm" /></span>{/if}
+              {#if field.icon}<span class="step-icon" data-tone={field.tone}><Icon name={field.icon} size="sm" /></span>{/if}
               <span class="step-title">{field.label}</span>
             </button>
           </div>
@@ -518,6 +587,12 @@
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
+  }
+  /* A chip's box (or the add button's): as wide as it, never wider than the row, so a long chip still gives way. */
+  .slot {
+    display: flex;
+    min-width: 0;
+    max-width: 100%;
   }
   .step,
   .step-body {
@@ -569,6 +644,9 @@
     display: inline-flex;
     flex: none;
     margin-inline: 2px calc(var(--space-2) - var(--space-1));
+  }
+  .step-icon[data-tone] {
+    color: var(--tone);
   }
   .step-title {
     min-width: 0;
@@ -650,11 +728,11 @@
     gap: var(--space-1);
     min-width: 0;
   }
-  /* The .label-chip atom, a size down to sit inside the chip's 26px row. */
+  /* The .label-chip atom, a size down to sit inside the chip's 26px row; its words in --fg, as the value they are. */
   .word {
     min-height: 18px;
     padding: 0 6px;
-    color: var(--fg-2);
+    color: var(--fg);
   }
   .more {
     color: var(--muted);

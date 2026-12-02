@@ -64,7 +64,7 @@ export { portal, portalNear, topLayer, backdropClose, closeRequests, composing, 
 export { radioKeys } from './lib/roving.js'
 export { invalid, FIRST_INVALID } from './lib/invalid.js'
 export * as dates from './lib/dates.js'
-export { relativeDay, datePresets } from './lib/dates.js'
+export { relativeDay, datePresets, periodRange, periodPresets } from './lib/dates.js'
 export { announce, cancelAnnouncement } from './lib/announce.js'
 export { motion, durations, easings, fade, fly, slide, scale, flip, tween } from './lib/motion.js'
 export { scrollFade } from './lib/scroll-fade.js'

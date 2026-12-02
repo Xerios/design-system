@@ -19,8 +19,8 @@
    * onchange(value): after every tick. onpick(value): a pick in a single list (the host closes on it).
    * onback(): Backspace with the search empty (FilterBar goes back to the field list with it).
    * lead: snippet (option) drawing the left of a row in place of the icon, for something an icon name can't say.
-   * More on an option: `top` keeps it above the rule with the ticked ones (FilterBar's recent filters); `muted` draws it
-   * dimmed, still pickable (a field already filtered by); `switch` (true or false) ends the row with a switch showing it,
+   * More on an option: `top` keeps it above the rule with the ticked ones (FilterBar's recent filters); `muted` fades
+   * its icon, label and hint, still pickable (a field already filtered by); `switch` (true or false) ends the row with a switch showing it,
    * as a context menu's toggle does: picking the row calls onpick but doesn't make it the picked value, so the host
    * flips it and the list stays as it is; `action` is such a row without the switch (a "Show more" row); `removable`
    * puts a ✕ on the row under the pointer or keyboard, which calls onremove(option) (removeLabel names it, default
@@ -421,9 +421,10 @@
   .lead[data-tone] {
     color: var(--tone);
   }
-  /* Still pickable, but set back: a field already in use, a filter already applied. */
-  .muted :is(.label, .lead) {
-    color: var(--muted);
+  /* Still pickable, but set back: a field already in use, a filter already applied. Faded as a whole (its icon, in
+     whatever tone, with its label and hint), not recoloured; the row's fill and ring stay as they are. */
+  .muted > :is(.lead, .label, .hint) {
+    opacity: 0.5;
   }
   .label {
     flex: 1;
