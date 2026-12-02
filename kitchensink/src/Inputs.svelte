@@ -311,7 +311,7 @@
       <Select value="eu" options={REGIONS} id="ks-region-5" label="Region" disabled />
     </Case>
   </Demo>
-  <Demo label="Option list" description="A list to pick from, inside a panel.">
+  <Demo label="Option list" description="A list to pick from, inside a panel. Ctrl+Z undoes a tick, Ctrl+Shift+Z redoes.">
     <Case label="Several, with icons, tones and counts">
       <div class="panel-like"><OptionList bind:value={picked} options={STAGES} label="Application" autofocus={false} /></div>
     </Case>
@@ -325,7 +325,7 @@
       <div class="panel-like"><OptionList bind:value={pickedLevelDetail} options={LEVEL_DETAILS} multiple={false} label="Seniority" autofocus={false} /></div>
     </Case>
   </Demo>
-  <Demo label="Tag input" description="Enter or a comma adds a tag.">
+  <Demo label="Tag input" description="Enter or a comma adds a tag. Ctrl+Z undoes, Ctrl+Shift+Z redoes.">
     <TagInput
       bind:value={tags}
       id="ks-tags"

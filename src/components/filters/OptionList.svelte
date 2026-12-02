@@ -34,7 +34,10 @@
    * autofocus: takes the focus as it appears (default true).
    * Keyboard: ArrowUp / ArrowDown move, Home / End (without a search field) jump to the ends, Space (without a search
    * field) or Enter ticks or picks; without a search field a letter jumps to the next option starting with it.
-   * Shift+Delete (or Delete with nothing typed) removes a removable row. Esc clears
+   * Shift+Delete (or Delete with nothing typed) removes a removable row. Ctrl+Z (⌘Z) undoes the last tick or pick,
+   * or the search text a run of typing at a time; Ctrl+Shift+Z or Ctrl+Y (⇧⌘Z) redoes (onchange follows); the history
+   * is the list's own, the keys go no further, and the app setting `value` clears it. Switch and action rows aren't
+   * in it (the host flips those). Esc clears
    * the search, else is left to the panel around it, as Tab is. With a search field the focus stays in it (combobox); otherwise on the list.
    * --held-gap: the surface the list sits on (default --elevated, a floating panel's); the ring on the row under the
    * pointer or keyboard opens a gap of it (.held / .keyed, css/atoms.css). Set it when the list sits on another surface.
@@ -47,6 +50,8 @@
   import { reveal } from '../../lib/reveal.js'
   import SideTip from '../SideTip.svelte'
   import { tooltip } from '../../lib/tooltip.js'
+  import { announce } from '../../lib/announce.js'
+  import { UndoHistory, undoCommand, sameItems } from '../../lib/undo.js'
 
   /**
    * @typedef {{ value: any, label: string, icon?: string, tone?: string, hint?: string, detail?: any, top?: boolean, muted?: boolean, switch?: boolean, action?: boolean, removable?: boolean }} Option
@@ -117,6 +122,76 @@
     return untrack(() => (multiple ? 0 : Math.max(0, shown.findIndex((o) => o.value === value))))
   })
 
+  // Undo history, the list's own (lib/undo.js): each tick or pick, and the search text a run of typing at a time.
+  /** @typedef {{ value: any, query: string, start: number | null, end: number | null }} Snapshot */
+  const searchField = () => /** @type {HTMLInputElement | null} */ (root?.querySelector('.list-search-input') ?? null)
+  /** @type {UndoHistory<Snapshot>} */
+  const history = new UndoHistory({
+    snapshot: () => ({
+      value: Array.isArray(value) ? [...value] : value,
+      query,
+      start: searchField()?.selectionStart ?? null,
+      end: searchField()?.selectionEnd ?? null,
+    }),
+    same: (a, b) => a.query === b.query && sameItems(a.value, b.value),
+    value: () => value,
+  })
+  // Whether the search's next oninput comes from typing (beforeinput saw it) rather than Esc or its ✕.
+  let typing = false
+
+  /** @param {InputEvent} e */
+  function onSearchBeforeInput(e) {
+    const command = undoCommand(e)
+    if (command) {
+      e.preventDefault()
+      travel(command)
+      return
+    }
+    history.edit(e, /** @type {HTMLInputElement} */ (e.currentTarget))
+    typing = true
+  }
+
+  /** @param {string} text */
+  function onSearchInput(text) {
+    if (!typing) history.record()
+    typing = false
+    query = text
+    const field = searchField()
+    if (field) history.edited(field)
+  }
+
+  /** @param {any} next */
+  function setValue(next) {
+    history.record()
+    value = next
+    history.own()
+  }
+
+  /** Undoes or redoes a step: its ticks (with onchange) and search text; the keyboard goes to a row it changed. @param {'undo' | 'redo'} command */
+  function travel(command) {
+    const entry = command === 'undo' ? history.undo() : history.redo()
+    if (!entry) return
+    const was = value
+    const on = (/** @type {any} */ v, /** @type {any} */ x) => (multiple ? Array.isArray(x) && x.includes(v) : x === v)
+    const changed = options.filter((o) => o.switch == null && !o.action && on(o.value, was) !== on(o.value, entry.value))
+    query = entry.query
+    if (!sameItems(was, entry.value)) {
+      value = Array.isArray(entry.value) ? [...entry.value] : entry.value
+      history.own()
+      onchange?.(value)
+    }
+    const ticked = changed.filter((o) => isOn(o.value)).map((o) => o.label)
+    const unticked = changed.filter((o) => !isOn(o.value)).map((o) => o.label)
+    const said = [ticked.length && `Selected ${ticked.join(', ')}`, unticked.length && `Deselected ${unticked.join(', ')}`].filter(Boolean)
+    if (said.length) announce(said.join('. '), { delay: 0 })
+    void tick().then(() => {
+      const field = searchField()
+      if (field && entry.start != null) field.setSelectionRange(entry.start, entry.end)
+      const i = changed.length ? shown.findIndex((o) => o.value === changed[0].value) : -1
+      if (i >= 0) moveTo(i)
+    })
+  }
+
   /** @param {Option} o */
   function choose(o) {
     if (o.switch != null || o.action) {
@@ -124,7 +199,7 @@
       return
     }
     if (!multiple) {
-      value = o.value
+      if (value !== o.value) setValue(o.value)
       onchange?.(value)
       onpick?.(value)
       return
@@ -136,7 +211,7 @@
     else next.delete(o.value)
     // In the options' order, so a summary of them reads the way the list does; values not among the options stay last.
     const order = options.map((x) => x.value)
-    value = [...order.filter((v) => next.has(v)), ...was.filter((v) => next.has(v) && !order.includes(v))]
+    setValue([...order.filter((v) => next.has(v)), ...was.filter((v) => next.has(v) && !order.includes(v))])
     onchange?.(value)
   }
 
@@ -148,6 +223,14 @@
 
   /** @param {KeyboardEvent} e */
   function onkeydown(e) {
+    // Undo and redo stay in the list: they don't reach the panel or the page around it.
+    const command = undoCommand(e)
+    if (command) {
+      e.preventDefault()
+      e.stopPropagation()
+      travel(command)
+      return
+    }
     const n = shown.length
     switch (e.key) {
       case 'ArrowDown':
@@ -274,7 +357,8 @@
   {#if searchable}
     <ListSearch
       value={query}
-      oninput={(text) => (query = text)}
+      oninput={onSearchInput}
+      onbeforeinput={onSearchBeforeInput}
       {label}
       controls="{uid}-list"
       active={activeId}

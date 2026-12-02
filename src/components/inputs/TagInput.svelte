@@ -14,7 +14,9 @@
    *     message in a bubble underneath, so it can be fixed.
    * Keyboard: Backspace or ← at the start of the input selects the last tag; ← and → move between tags and back to the
    * input; Backspace or Delete removes the selected tag; Escape clears what is typed; typing goes back to the input.
-   * Clicking a tag selects it. Additions and removals are announced to screen readers.
+   * Clicking a tag selects it. Ctrl+Z (⌘Z) undoes the last change to the field, tags and typed text alike, and
+   * Ctrl+Shift+Z or Ctrl+Y (⇧⌘Z) redoes it; the history is the field's own and these keys go no further while it has
+   * the focus. The app setting `value` itself clears that history. Additions and removals are announced to screen readers.
    * Other attributes and attachments go to the <input>.
    */
   import { tick } from 'svelte'
@@ -25,6 +27,7 @@
   import { composing } from '../../lib/dom.js'
   import { announce } from '../../lib/announce.js'
   import { invalid } from '../../lib/invalid.js'
+  import { UndoHistory, undoCommand, sameItems } from '../../lib/undo.js'
 
   /**
    * @typedef {object} Props
@@ -62,8 +65,60 @@
   let rejected = $state('') // validate's message for the text left in the input
   const problem = $derived(rejected || error)
 
-  /** Adds the pieces as tags in one change; returns the ones validate turned down. */
-  function add(pieces) {
+  // Undo history, the field's own (lib/undo.js): tags added or removed, a paste, Escape, typing a run at a time.
+  /** @typedef {{ value: string[], draft: string, start: number, end: number, selected: string | null }} Snapshot */
+  /** @type {UndoHistory<Snapshot>} */
+  const history = new UndoHistory({
+    snapshot,
+    same: (a, b) => a.draft === b.draft && sameItems(a.value, b.value),
+    value: () => value,
+  })
+  /** @typedef {{ state: Snapshot, recorded: boolean }} Before */
+  /** @type {Before | null} the state before the input event about to arrive (from beforeinput) */
+  let before = null
+
+  /** @returns {Snapshot} */
+  function snapshot() {
+    const active = /** @type {HTMLElement | null} */ (document.activeElement)
+    const selected = box?.contains(active) ? (active?.closest('[data-tag]')?.getAttribute('data-tag') ?? null) : null
+    return { value: [...value], draft, start: input?.selectionStart ?? draft.length, end: input?.selectionEnd ?? draft.length, selected }
+  }
+
+  function setValue(next) {
+    value = next
+    history.own()
+  }
+
+  /** Makes the change about to happen a step, unless the input event that led to it (`pre`) already is one. */
+  function checkpoint(/** @type {Before | null} */ pre) {
+    if (!pre) history.record()
+    else if (!pre.recorded) history.record(pre.state)
+    else history.endRun()
+  }
+
+  /** Undoes or redoes a step, putting back its tags, text and focus. @param {'undo' | 'redo'} command */
+  function travel(command) {
+    const entry = command === 'undo' ? history.undo() : history.redo()
+    if (!entry) return
+    const added = entry.value.filter((tag) => !value.includes(tag))
+    const removed = value.filter((tag) => !entry.value.includes(tag))
+    setValue([...entry.value])
+    draft = entry.draft
+    rejected = ''
+    const said = [added.length && `Added ${added.join(', ')}`, removed.length && `Removed ${removed.join(', ')}`].filter(Boolean)
+    if (said.length) announce(said.join('. '), { delay: 0 })
+    void tick().then(() => {
+      if (entry.selected != null && value.includes(entry.selected)) return focusAt(value.indexOf(entry.selected))
+      input?.focus()
+      input?.setSelectionRange(entry.start, entry.end)
+    })
+  }
+
+  /** Turns the typed text into tags. `all`: the last piece too (Enter, paste, leaving); otherwise it may still be typed.
+   *  Pieces validate turns down stay in the input. `pre`: the input event's state before it, when one led here. */
+  function commit(all, /** @type {Before | null} */ pre = null) {
+    const pieces = draft.split(separator)
+    const unfinished = all ? '' : pieces.pop()
     const next = [...value]
     const refused = []
     rejected = ''
@@ -77,24 +132,20 @@
         announce(message, { delay: 0 })
       } else if (!next.includes(tag)) next.push(tag)
     }
+    const left = [...refused, unfinished].filter(Boolean).join(', ')
+    if (next.length === value.length && left === draft) return
+    checkpoint(pre)
     if (next.length !== value.length) {
       announce(`Added ${next.slice(value.length).join(', ')}`, { delay: 0 })
-      value = next
+      setValue(next)
     }
-    return refused
-  }
-
-  /** Turns the typed text into tags. `all`: the last piece too (Enter, paste, leaving); otherwise it may still be typed. */
-  function commit(all) {
-    const pieces = draft.split(separator)
-    const unfinished = all ? '' : pieces.pop()
-    const refused = add(pieces)
-    draft = [...refused, unfinished].filter(Boolean).join(', ')
+    draft = left
   }
 
   function remove(i, focusAfter) {
     const tag = value[i]
-    value = value.filter((_, j) => j !== i)
+    history.record()
+    setValue(value.filter((_, j) => j !== i))
     announce(`Removed ${tag}`, { delay: 0 })
     // Once the list has updated, focus where the selection goes next.
     void tick().then(() => focusAt(focusAfter))
@@ -107,12 +158,26 @@
     else input?.focus()
   }
 
+  // Before the input changes: Undo and Redo from the browser's menus become the field's own, and the state before an
+  // edit becomes an undo step when the edit starts one.
+  function onbeforeinput(e) {
+    const command = undoCommand(e)
+    if (command) {
+      e.preventDefault()
+      travel(command)
+    } else before = history.edit(e, input)
+  }
+
   function oninput(e) {
+    const pre = before
+    before = null
     // Text still being composed (IME) isn't split into tags until it is confirmed.
-    if (e.isComposing) return
-    rejected = ''
-    if (e.inputType === 'insertFromPaste') commit(true)
-    else if (separator.test(draft)) commit(false)
+    if (!e.isComposing) {
+      rejected = ''
+      if (e.inputType === 'insertFromPaste') commit(true, pre)
+      else if (separator.test(draft)) commit(false, pre)
+    }
+    history.edited(input)
   }
 
   function onInputKeydown(e) {
@@ -125,12 +190,23 @@
     } else if (e.key === 'Escape' && draft) {
       e.preventDefault()
       e.stopPropagation()
+      history.record()
       draft = ''
       rejected = ''
     } else if ((e.key === 'Backspace' || e.key === 'ArrowLeft') && atStart && value.length) {
       e.preventDefault()
       focusAt(value.length - 1)
     }
+  }
+
+  // Undo and redo anywhere in the field, its own history only: the keys go no further, so a page-wide undo doesn't
+  // run while the field has the focus.
+  function onBoxKeydown(e) {
+    const command = undoCommand(e)
+    if (!command) return onTagKeydown(e)
+    e.preventDefault()
+    e.stopPropagation()
+    travel(command)
   }
 
   // Keys on a selected tag (handled on the box: a tag is a list item, not a control of its own).
@@ -169,7 +245,7 @@
 <div class="field">
   <FieldLabel for={id} id="{id}-label" {label} {note} {info} {hideLabel} />
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-  <div bind:this={box} class="box field-box" {onfocusout} onkeydown={onTagKeydown} onclick={(e) => e.target === e.currentTarget && input.focus()}>
+  <div bind:this={box} class="box field-box" {onfocusout} onkeydown={onBoxKeydown} onclick={(e) => e.target === e.currentTarget && input.focus()}>
     <ul aria-labelledby="{id}-label">
       {#each value as tag, i (tag)}
         <li
@@ -197,6 +273,7 @@
       autocorrect="off"
       aria-describedby="{id}-keys"
       {@attach invalid(problem && `${id}-error`)}
+      {onbeforeinput}
       {oninput}
       onkeydown={onInputKeydown}
     />

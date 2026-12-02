@@ -23,6 +23,16 @@ patch. Breaking entries are marked **Breaking** and say what to change in an app
   there Enter opens the condition's list (or the value's panel when there is no condition to choose) and Delete or
   Backspace removes the filter. In `FilterBar`, removing one that way moves the focus to the next chip, so Delete goes
   on removing. `focus('chip')` focuses the chip itself.
+- `OptionList`: undo and redo of its own. Ctrl+Z (⌘Z) undoes the last tick or pick, and the search text a word at a
+  time; Ctrl+Shift+Z or Ctrl+Y (⇧⌘Z) redoes it. `onchange` follows each, and the keyboard moves to the row that changed.
+  The keys don't reach the panel or page around it, and setting `value` from the app clears the history.
+- `UndoHistory`, `undoCommand`, `sameItems` (lib/undo.js): the undo history `TagInput` and `OptionList` keep, for a
+  component of your own: steps recorded before each change, typing grouped a run at a time, the undo and redo keys
+  (and the browser's Undo / Redo items) read as one command.
+- `TagInput`: undo and redo of its own. Ctrl+Z (⌘Z) undoes the last change to the field, a tag added or removed as
+  well as typed text (a word or a run of deletions at a time), and Ctrl+Shift+Z or Ctrl+Y (⇧⌘Z) redoes it, also from
+  the browser's Undo and Redo menu items. An undone removal brings the tag back selected. The keys don't reach the page
+  while the field has the focus, and setting `value` from the app clears the history.
 - `FilterChip`: `field.tone`, and `FilterBar`: a field's `tone`, colour the field's icon (on the chip, the add list and
   the value step's header) through `[data-tone]`.
 
