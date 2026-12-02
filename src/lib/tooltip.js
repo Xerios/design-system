@@ -14,13 +14,13 @@
  * press: what pressing the control does to its tip, for a control whose only job is the tip (InfoTip's ⓘ): 'open' opens
  * it (so a tap on a touch screen shows it), 'pin' pins it open over a dimmed page so its text can be selected, until a
  * press outside it, Escape, scrolling, or pressing the control again (the control gets aria-expanded).
- * placement: 'below' (the default) or 'above' the control; either flips to the other side where there is no room.
+ * placement: 'above' (the default) or 'below' the control; either flips to the other side where there is no room.
  * The tooltip is not the accessible name: keep the aria-label. When the text says more than the name (a snippet always
  * does), it is also announced as the control's description.
  *
  * Every tooltip on the page is the one TooltipLayer (components/TooltipLayer.svelte), mounted on first use and refilled
  * and moved to each control in turn. It opens in the top layer, so it shows above modal dialogs, placed by CSS anchor
- * positioning (css/atoms.css): under the control (or above it, with `placement`), on the other side where there is no room, with an arrow pointing at it. It
+ * positioning (css/atoms.css): over the control (or under it, with `placement`), on the other side where there is no room, with an arrow pointing at it. It
  * fades in and goes at once. Leaving the control closes it (unless pinned), as do Escape, a press or a scroll anywhere
  * on the page, and the control's own list opening (a select's). Hovering a control while its list is open never opens it.
  *
@@ -53,7 +53,7 @@ const watched = (/** @type {HTMLElement} */ node) => 'interestForElement' in nod
  * @param {{ shortcut?: string | null, detail?: string | null, press?: 'pin' | 'open' | null, placement?: 'below' | 'above' }} [options]
  * @returns {import('svelte/attachments').Attachment<HTMLElement>}
  */
-export function tooltip(content, { shortcut = null, detail = null, press = null, placement = 'below' } = {}) {
+export function tooltip(content, { shortcut = null, detail = null, press = null, placement = 'above' } = {}) {
   return (node) => {
     if (!content) return
     const said = typeof content === 'string' ? (detail ? `${content} ${detail}` : content) : null

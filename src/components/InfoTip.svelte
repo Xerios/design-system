@@ -39,7 +39,7 @@
 {/snippet}
 
 {#if decorative}
-  <span class={['info', 'decorative', className]} {...rest} aria-hidden="true" {@attach tooltip(tip, { placement: 'above' })}>
+  <span class={['info', 'decorative', className]} {...rest} aria-hidden="true" {@attach tooltip(tip)}>
     <Icon name="infoCircle" size="sm" />
   </span>
 {:else}
@@ -49,7 +49,7 @@
     class={['info', className]}
     {...rest}
     aria-label={label}
-    {@attach tooltip(tip, { press: pinnable ? 'pin' : 'open', placement: 'above' })}
+    {@attach tooltip(tip, { press: pinnable ? 'pin' : 'open' })}
     onclick={(e) => e.stopPropagation()}
   >
     <Icon name="infoCircle" size="sm" />

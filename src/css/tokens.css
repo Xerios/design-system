@@ -293,6 +293,9 @@
   --r-pill: 9999px;
   --gutter-l: max(16px, env(safe-area-inset-left, 0px));
   --gutter-r: max(16px, env(safe-area-inset-right, 0px));
+  /* The other theme's colour scheme, for a part drawn inverted (the tooltip: dark on the light theme, white on the
+     dark one). Set as an element's color-scheme, every light-dark() token inside it takes the other side. */
+  --scheme-inverse: dark;
 }
 /* Theme: follows the OS; data-theme pins it. color-scheme picks the side of every light-dark() token. */
 /* More contrast (the OS setting): the design leans on faint hairlines and quiet secondary text, so those get stronger.
@@ -315,12 +318,14 @@
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
+  --scheme-inverse: light;
   --shimmer-strength: 0.7;
   --edge-glow-strength: 0.85;
 }
 /* Dark values that aren't colours (light-dark() only takes colours), when the OS is dark and no theme is pinned. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
+    --scheme-inverse: light;
     --shimmer-strength: 0.7;
     --edge-glow-strength: 0.85;
   }

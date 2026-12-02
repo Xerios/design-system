@@ -205,19 +205,25 @@
   background: var(--scrim);
 }
 /* The tip, placed by CSS anchor positioning on the control named in --tooltip-anchor (the layer gives the control that
-   anchor name while the tip is its own). It sits centred under the control, above it where there is no room below, and
-   8px in from the window's edges. It fades in on the enter curve, as the modals do (css/effects.css), each time the layer
-   opens, and goes at once when it closes. Reduced motion drops the fade (css/base.css), so it simply appears. */
+   anchor name while the tip is its own). It sits over the control, under it where there is no room above, leaning
+   right: the control's centre is --tooltip-lead (24px) in from the tip's left edge, so a short tip sits about centred
+   and a longer one runs on to the right. Where that would cross the window's edge (8px in), it is centred on the control
+   instead and held 8px in from the edges (--tooltip-fit). It fades in on the enter curve, as the modals do (css/effects.css), each time the layer
+   opens, and goes at once when it closes. Reduced motion drops the fade (css/base.css), so it simply appears.
+   It is drawn in the other theme (--scheme-inverse): dark on the light theme, white on the dark one, so it stands off
+   whatever it covers. Its shadow is the short --shadow-md, read in that theme too. */
 .tooltip {
+  color-scheme: var(--scheme-inverse);
   position: fixed;
   position-anchor: var(--tooltip-anchor);
-  position-area: block-end span-all;
-  position-try-fallbacks: flip-block;
-  justify-self: anchor-center;
-  inset: auto var(--space-2);
-  margin: var(--space-2) 0 0;
+  --tooltip-lead: var(--space-6);
+  /* The left margin keeps the window's 8px clear on that side (the margin box is what must fit), so the inset takes it
+     back off. */
+  inset: auto auto anchor(top) calc(anchor(center) - var(--tooltip-lead) - var(--space-2));
+  margin: 0 var(--space-2) var(--space-2);
+  position-try-fallbacks: flip-block, --tooltip-fit, --tooltip-fit flip-block;
   width: max-content;
-  max-width: 280px;
+  max-width: 360px;
   pointer-events: none;
   display: inline-flex;
   align-items: center;
@@ -226,9 +232,9 @@
   border: 1px solid var(--line-float);
   border-radius: var(--r);
   background: var(--elevated);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-md);
   color: var(--fg-2);
-  font: 400 12px/1.5 var(--font-body);
+  font: 400 16px/1.4 var(--font-body);
   white-space: normal;
   text-align: left;
   overflow: visible;
@@ -239,9 +245,22 @@
     opacity: 0;
   }
 }
-/* Over the control instead (tooltip(…, { placement: 'above' }); InfoTip's), flipping under it where there is no room. */
-.tooltip.above {
+/* A shortcut beside the text, in step with the tip's larger type. */
+.tooltip > kbd {
+  font-size: 13px;
+  line-height: 20px;
+}
+/* Under the control instead (tooltip(…, { placement: 'below' })), flipping over it where there is no room. */
+.tooltip.below {
+  inset: anchor(bottom) auto auto calc(anchor(center) - var(--tooltip-lead) - var(--space-2));
+  margin: var(--space-2) var(--space-2) 0;
+  position-try-fallbacks: flip-block, --tooltip-fit flip-block, --tooltip-fit;
+}
+/* Near the window's left or right edge: centred over the control, shifted to stay 8px in from the edges. */
+@position-try --tooltip-fit {
   position-area: block-start span-all;
+  justify-self: anchor-center;
+  inset: auto var(--space-2);
   margin: 0 0 var(--space-2);
 }
 .pinned > .tooltip {
@@ -266,19 +285,31 @@
 }
 /* Its arrow (the [data-arrow] atom below) is anchored to the control too, so it points at the control's centre even where
    the tip is held in from the window's edge, kept 12px clear of the tip's corners. The layer sets data-arrow to the side
-   the tip took ("down" when it flipped above). */
+   the tip took ("down" when it flipped above).
+   It is larger than the atom's (12px, standing about 7.5px out of the tip, its point half a pixel short of the control),
+   and sharper: a square point, no rounding, narrowed across (scaleX after the turn) to about 80°.
+   Its widest line (the diagonal its outline stops at, 6px into its box) lies on the inner edge of the tip's hairline
+   (8px gap + 1px), so the arrow's two edges run into the tip's border with no notch, and its fill covers that stretch of
+   the border. The half inside the tip is clipped about 1px past that line, so it never paints over the tip's content. */
 .tooltip[data-arrow]::before {
   position: fixed;
   position-anchor: var(--tooltip-anchor);
   position-area: block-end span-all;
   justify-self: anchor-center;
-  inset: auto var(--space-4);
+  inset: auto var(--space-5);
+  width: 12px;
+  height: 12px;
   margin: 3px 0 0;
+  border-radius: 0;
   translate: none;
+  rotate: none;
+  transform: scaleX(0.85) rotate(45deg);
+  clip-path: polygon(0 0, 100% 0, 100% 1.5px, 1.5px 100%, 0 100%);
 }
 .tooltip[data-arrow='down']::before {
   position-area: block-start span-all;
   margin: 0 0 3px;
+  clip-path: polygon(100% 100%, 0 100%, 0 calc(100% - 1.5px), calc(100% - 1.5px) 0, 100% 0);
 }
 
 /* Arrow on a tip, pointing at the element it belongs to: data-arrow="up" when the tip sits below it, "down" when above.

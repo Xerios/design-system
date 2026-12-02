@@ -9,6 +9,8 @@ patch. Breaking entries are marked **Breaking** and say what to change in an app
 
 ### Added
 
+- `--scheme-inverse` token: the other theme's `color-scheme` (`dark` on the light theme, `light` on the dark one), for
+  a part drawn inverted.
 - `FilterBar`: `kind: 'period'` fields filter by a span of days: ready-made periods (Today, Yesterday, Last 7 days,
   Last 30 days, Last 3 months, This month, Last month, This year, or your own `presets`) stored by id (`'last-7d'`),
   so a saved filter still means "the last 7 days" when it is loaded days later, and "Custom range" last, which opens a
@@ -57,6 +59,12 @@ patch. Breaking entries are marked **Breaking** and say what to change in an app
 
 ### Changed
 
+- Tooltips (the `tooltip` attachment, `InfoTip`) are drawn in the other theme: dark on the light theme, white on the
+  dark one, with a shorter shadow, in 16px text, up to 360px wide.
+- `tooltip`: tips open above their control by default (under it where there is no room); `placement: 'below'` puts
+  one under it.
+- `tooltip`: a tip leans right of its control instead of centring on it (the control's centre is 24px in from the tip's
+  left edge), and centres where that would cross the window's edge.
 - `FilterChip`, `FilterBar`: the field's name is `--fg`, as the value is, and the condition between them `--fg-2`, so
   they lead; the condition comes up to `--fg` while hovered, open or focused from the keyboard.
 - `FilterBar`: a text filter's words on its chip are `--fg`, as bright as any other value.
@@ -77,6 +85,8 @@ patch. Breaking entries are marked **Breaking** and say what to change in an app
 
 ### Fixed
 
+- `tooltip`: the arrow joins the tip's border cleanly, without a notch on either side of it, and is a little larger
+  and sharper.
 - `tooltip`: a button's tip no longer opens when the focus comes back to it without the keyboard, as when a `Drawer`
   or `Modal` it opened is closed with the pointer. Keyboard focus and hover still open it.
 - `AnchoredPanel` (and so `FilterChip`'s and `FilterBar`'s panels): as it opens, the focus goes to its first tab stop,

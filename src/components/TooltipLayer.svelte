@@ -19,7 +19,7 @@
    *
    * A popover in the top layer (above modal dialogs; it joins the dialog a control sits in, as everything outside that is
    * inert) spanning the window and letting the pointer through, holding the tip. The tip is placed by CSS anchor
-   * positioning on its control (css/atoms.css): centred under it (over it with `placement: 'above'`), on the other side where there is no room, 8px in from the
+   * positioning on its control (css/atoms.css): over it, leaning right (under it with `placement: 'below'`), on the other side where there is no room, 8px in from the
    * window's edges, with an arrow pointing at it. It fades in, and goes at once.
    * Pinned (a control with `press: 'pin'`), the layer dims the page and catches the pointer: a press on it closes the tip
    * and goes no further, and the tip takes the pointer so its text can be selected.
@@ -61,7 +61,7 @@
   let current = $state.raw(null)
   let pinned = $state(false)
   /** Which side of the control CSS put the tip on, for the arrow. */
-  let side = $state('up')
+  let side = $state('down')
 
   const isOpen = () => layer.matches(':popover-open')
 
@@ -188,7 +188,7 @@
 <svelte:document onpointerdowncapture={press} onkeydowncapture={key} onscrollcapture={scrolled} />
 
 <div bind:this={layer} id={layerId} class="tooltip-layer" class:pinned popover="manual" oninterest={interest} onloseinterest={loseInterest}>
-  <div bind:this={tip} {id} class="tooltip" class:above={current?.entry.placement === 'above'} role="tooltip" data-arrow={side} style:--tooltip-anchor={current?.entry.name}>
+  <div bind:this={tip} {id} class="tooltip" class:below={current?.entry.placement === 'below'} role="tooltip" data-arrow={side} style:--tooltip-anchor={current?.entry.name}>
     {#if current}
       {@const { content, detail, shortcut } = current.entry}
       {#if typeof content === 'function'}
