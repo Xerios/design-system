@@ -122,10 +122,10 @@
     width: 2px;
     translate: -50% 0;
     background: transparent;
-    transition: background-color var(--dur-fast) var(--ease-out);
+    transition: background-color 0s;
   }
   /* Resting the pointer on it lights it in the accent after a moment (--delay-intent), so passing over it doesn't flash;
-     leaving fades it at once. Dragging or keyboard focus light it straight away. */
+     leaving clears it at once. Dragging or keyboard focus light it straight away. */
   .splitter:hover::after {
     background: var(--accent);
     transition-delay: var(--delay-intent);

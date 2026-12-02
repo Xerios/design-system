@@ -705,7 +705,6 @@
     font: var(--w-semibold) 13px var(--font-body);
     text-align: start;
     cursor: pointer;
-    transition: background-color var(--dur) var(--ease-out);
   }
   .step-back:hover {
     background: var(--control-2);

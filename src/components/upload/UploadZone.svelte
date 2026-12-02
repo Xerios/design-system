@@ -87,9 +87,6 @@
     border: 2px dashed var(--line-strong);
     border-radius: var(--r-lg);
     background: var(--control-1);
-    transition:
-      border-color var(--dur) var(--ease-out),
-      background-color var(--dur) var(--ease-out);
   }
   .framed.dragging {
     border-color: var(--accent);

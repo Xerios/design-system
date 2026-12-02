@@ -181,9 +181,6 @@
   .link {
     color: var(--fg-2);
     cursor: pointer;
-    transition:
-      background-color var(--dur) var(--ease-out),
-      color var(--dur) var(--ease-out);
   }
   .link:hover {
     background: var(--control-2);

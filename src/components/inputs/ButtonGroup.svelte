@@ -70,10 +70,6 @@
     font-weight: var(--w-medium);
     cursor: pointer;
     white-space: nowrap;
-    transition:
-      color var(--dur) var(--ease-out),
-      background-color var(--dur) var(--ease-out),
-      box-shadow var(--dur) var(--ease-out);
   }
   button + button {
     box-shadow: inset 1px 0 0 var(--line);

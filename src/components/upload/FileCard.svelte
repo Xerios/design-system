@@ -173,7 +173,6 @@
   }
   .main > :global(.icon) {
     color: var(--muted);
-    transition: color var(--dur) var(--ease-out);
   }
   .card:has(> button.main:hover:not(:disabled, [aria-disabled='true'])) {
     background: var(--control-3);

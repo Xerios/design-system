@@ -89,9 +89,6 @@
     color: var(--fg-2);
     font: inherit;
     cursor: pointer;
-    transition:
-      background-color var(--dur) var(--ease-out),
-      color var(--dur) var(--ease-out);
   }
   .condition-select:hover {
     background: var(--control-3);

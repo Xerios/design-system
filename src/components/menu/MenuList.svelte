@@ -288,9 +288,6 @@
     box-shadow:
       inset 0 0 0 1px var(--line),
       var(--sunken-shadow);
-    transition:
-      background var(--dur) var(--ease-out),
-      box-shadow var(--dur) var(--ease-out);
   }
   .knob::after {
     content: '';

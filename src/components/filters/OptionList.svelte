@@ -474,10 +474,7 @@
     background: var(--control-1);
     color: var(--accent-ink);
     opacity: 0;
-    transition:
-      opacity var(--dur-fast) var(--ease-out),
-      background-color var(--dur) var(--ease-out),
-      border-color var(--dur) var(--ease-out);
+    transition: opacity var(--dur-fast) var(--ease-out);
   }
   .box :global(.icon) {
     opacity: 0;
@@ -558,9 +555,6 @@
     box-shadow:
       inset 0 0 0 1px var(--line),
       var(--sunken-shadow);
-    transition:
-      background var(--dur) var(--ease-out),
-      box-shadow var(--dur) var(--ease-out);
   }
   .knob::after {
     content: '';

@@ -84,9 +84,6 @@
     padding: 0 var(--pad);
     color: var(--fg-2);
     font: var(--w-medium) 12px var(--font-body);
-    transition:
-      color var(--dur-fast) var(--ease-out),
-      background-color var(--dur-fast) var(--ease-out);
   }
   h3:has(> .hit:hover) {
     background: var(--control-2);
@@ -119,7 +116,6 @@
   /* An open section's title steps back to --muted, so the content under it leads; closed, it reads as --fg. */
   .title {
     color: var(--fg);
-    transition: color var(--dur-fast) var(--ease-out);
   }
   .open .title {
     color: var(--muted);

@@ -50,10 +50,7 @@
     border-radius: var(--r-sm);
     color: var(--faint);
     opacity: 0;
-    transition:
-      opacity var(--dur) var(--ease-out),
-      color var(--dur) var(--ease-out),
-      background-color var(--dur) var(--ease-out);
+    transition: opacity var(--dur) var(--ease-out);
   }
   .anchor-heading:hover .anchor,
   .anchor:focus-visible {

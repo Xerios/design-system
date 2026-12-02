@@ -181,7 +181,6 @@
   }
   .main > :global(.icon) {
     color: var(--muted);
-    transition: color var(--dur) var(--ease-out);
   }
   .empty:has(> button.main:hover:not(:disabled)) {
     background: var(--control-3);

@@ -194,7 +194,6 @@
     border-radius: var(--r-pill);
     background: none;
     color: var(--tone);
-    transition: background-color var(--dur) var(--ease-out);
   }
   .glyph {
     display: flex;

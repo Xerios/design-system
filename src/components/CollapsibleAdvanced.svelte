@@ -107,7 +107,6 @@
     cursor: pointer;
     font: var(--w-medium) 12.5px var(--font-data);
     color: var(--fg);
-    transition: background-color var(--dur) var(--ease-out);
   }
   /* Room for the corner actions, when there are any. */
   .card:has(> .actions) summary {

@@ -238,7 +238,6 @@
     display: inline-grid;
     place-items: center;
     color: var(--muted);
-    transition: color var(--dur) var(--ease-out);
   }
   .scroll-btn:hover .glyph {
     color: var(--fg);

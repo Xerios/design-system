@@ -59,10 +59,6 @@
     cursor: pointer;
     /* Unchosen options are dimmed until hovered; the chosen one is clear. */
     color: var(--muted);
-    transition:
-      color var(--dur) var(--ease-out),
-      background-color var(--dur) var(--ease-out),
-      box-shadow var(--dur) var(--ease-out);
   }
   button:not([aria-checked='true']):hover {
     background: var(--control-2);

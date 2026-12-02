@@ -537,7 +537,6 @@
     color: var(--fg);
     font: var(--w-medium) 12px var(--font-data);
     font-variant-numeric: tabular-nums;
-    transition: background-color var(--dur-fast) var(--ease-out);
   }
   .day:hover:not([aria-disabled='true']) {
     background: var(--control-3);

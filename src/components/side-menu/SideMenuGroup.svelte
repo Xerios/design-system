@@ -77,7 +77,6 @@
     font-size: 12px;
     font-weight: var(--w-medium);
     cursor: pointer;
-    transition: color var(--dur) var(--ease-out);
   }
   .heading:hover {
     color: var(--fg-2);

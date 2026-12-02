@@ -64,10 +64,6 @@
     box-shadow:
       inset 0 0 0 1px var(--line),
       var(--sunken-shadow);
-    transition:
-      background var(--dur) var(--ease-out),
-      box-shadow var(--dur) var(--ease-out),
-      filter var(--dur) var(--ease-out);
     flex: none;
   }
   .knob::after {
@@ -92,7 +88,6 @@
   }
   /* Hover (when it can act): the label comes forward, an off track firms up its hairline, an on track brightens. */
   .switch {
-    transition: color var(--dur) var(--ease-out);
   }
   .switch:hover:not(:disabled) {
     color: var(--fg);

@@ -54,7 +54,6 @@
     font: var(--w-medium) 12px var(--font-body);
     text-align: start;
     white-space: nowrap;
-    transition: background-color var(--dur-fast) var(--ease-out);
   }
   .shortcut:hover:not(:disabled) {
     background: var(--control-3);

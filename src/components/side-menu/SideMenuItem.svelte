@@ -130,9 +130,6 @@
     font-weight: var(--w-medium);
     text-decoration: none;
     cursor: pointer;
-    transition:
-      background-color var(--dur) var(--ease-out),
-      color var(--dur) var(--ease-out);
   }
   /* No icon: the label takes the icon column's place. */
   .row.bare {
@@ -141,7 +138,6 @@
   .row > :global(.icon) {
     justify-self: center;
     color: var(--muted);
-    transition: color var(--dur) var(--ease-out);
   }
   .row:hover {
     background: var(--control-2);

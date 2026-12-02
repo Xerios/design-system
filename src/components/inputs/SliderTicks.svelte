@@ -46,7 +46,6 @@
     translate: -50% 0;
     border-radius: var(--r-pill);
     background: var(--line-strong);
-    transition: background-color var(--dur-fast) var(--ease-out);
   }
   .tick.on {
     background: var(--accent);

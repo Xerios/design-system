@@ -319,9 +319,6 @@
     font-weight: var(--w-medium);
     color: var(--fg);
     outline: none;
-    transition:
-      background-color var(--dur-fast) var(--ease-out),
-      box-shadow var(--dur-fast) var(--ease-out);
   }
   /* The selected tag: the one Backspace or Delete would remove. */
   .tag:focus {

@@ -173,9 +173,7 @@
     background: var(--surface);
     color: var(--fg);
     text-align: start;
-    transition:
-      border-color var(--dur) var(--ease-out),
-      translate var(--dur-fast) var(--ease-out);
+    transition: translate var(--dur-fast) var(--ease-out);
   }
   /* The hover, pressed and chosen fills: translucent, laid over the surface under the content. */
   .tile::before {
@@ -185,7 +183,6 @@
     z-index: -1;
     border-radius: calc(var(--r-lg) - 1px);
     pointer-events: none;
-    transition: background-color var(--dur) var(--ease-out);
   }
   /* Tiles you can press are raised like a button (its faint fill and relief); content-only tiles stay flat. */
   .interactive {
@@ -286,7 +283,6 @@
     height: 1lh;
     margin-inline-end: var(--space-2);
     color: var(--fg-2);
-    transition: color var(--dur) var(--ease-out);
   }
   .on .lead {
     color: var(--accent);
@@ -311,9 +307,6 @@
     border-radius: calc(var(--r-sm) - 2px);
     background: var(--control-1);
     color: var(--accent-ink);
-    transition:
-      background-color var(--dur) var(--ease-out),
-      border-color var(--dur) var(--ease-out);
   }
   .mark.radio {
     border-radius: var(--r-pill);
@@ -372,7 +365,6 @@
     color: var(--muted);
     font-size: 12px;
     font-weight: var(--w-medium);
-    transition: color var(--dur) var(--ease-out);
   }
   .arrow {
     display: inline-flex;

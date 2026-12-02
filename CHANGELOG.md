@@ -63,6 +63,11 @@ patch. Breaking entries are marked **Breaking** and say what to change in an app
 
 ### Changed
 
+- Hover, pressed, focus and chosen states change at once, with no fade: `.btn`, `.icon-btn`, `.chip-btn`,
+  `.label-chip`, `.field-box`, `.data-table` rows, menu items, list options, `Select`, `DateField`, `DateRangeSelect`,
+  `TagInput`, `Segmented`, `ButtonGroup`, `RadioGroup`, `Switch`, `Calendar` days, `Table` rows, `Tile`, `FilterChip`,
+  side menu items, breadcrumbs and the rest. Motion stays (a pressed button's shrink, chevrons turning, knobs sliding,
+  checks popping in), and `Splitter` still lights only after the pointer rests on it.
 - `SideTip`: 16px text (headings and `small` too), up to 400px wide, with an arrow on the edge facing the list that
   points at the middle of the item it describes. It sits 8px from the list (was 6px).
 - `Empty`, `Empty.Error`: 16px text and an 18px title.

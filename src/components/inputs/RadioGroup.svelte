@@ -112,10 +112,6 @@
     font-weight: var(--w-medium);
     cursor: pointer;
     white-space: nowrap;
-    transition:
-      color var(--dur) var(--ease-out),
-      background-color var(--dur) var(--ease-out),
-      box-shadow var(--dur) var(--ease-out);
   }
   button:not([aria-checked='true']):hover {
     background: var(--control-2);

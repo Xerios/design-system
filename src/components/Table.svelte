@@ -435,7 +435,6 @@
     color: var(--muted);
     cursor: pointer;
     white-space: nowrap;
-    transition: color var(--dur) var(--ease-out);
   }
   /* A header narrower than its label cuts it off. */
   .sort {
@@ -549,7 +548,6 @@
 
   /* ----- rows ----- */
   tbody tr:not(.group-row, .empty-row) {
-    transition: background-color var(--dur-fast) var(--ease-out);
   }
   tbody tr:not(.group-row, .empty-row):hover {
     background: var(--fill-2);
@@ -582,7 +580,6 @@
     align-items: center;
     gap: var(--space-1);
     padding-right: 16px;
-    transition: background-color var(--dur-fast) var(--ease-out);
   }
   .group-head:hover {
     background: var(--control-2);
@@ -599,7 +596,6 @@
     font-size: 13px;
     color: var(--fg);
     cursor: pointer;
-    transition: color var(--dur-fast) var(--ease-out);
   }
   /* An open group's label steps back to --muted, so its rows lead; closed, it reads as --fg. */
   .group-head > button[aria-expanded='true'] {

@@ -251,9 +251,6 @@
     background: none;
     color: var(--fg);
     font: inherit;
-    transition:
-      background-color var(--dur) var(--ease-out),
-      color var(--dur) var(--ease-out);
   }
   /* The condition (ConditionSelect) is a segment of its own, drawn there. */
   .seg + .seg,

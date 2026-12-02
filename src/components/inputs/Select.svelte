@@ -402,10 +402,6 @@
        as theirs. Open, it sits flat. */
     --raise: var(--shadow-btn);
     box-shadow: var(--raise);
-    transition:
-      background-color var(--dur) var(--ease-out),
-      border-color var(--dur) var(--ease-out),
-      box-shadow var(--dur) var(--ease-out);
   }
   .trigger:hover:not([aria-busy], :disabled) {
     background: var(--control-3);
