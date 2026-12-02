@@ -77,6 +77,8 @@ patch. Breaking entries are marked **Breaking** and say what to change in an app
 
 ### Fixed
 
+- `tooltip`: a button's tip no longer opens when the focus comes back to it without the keyboard, as when a `Drawer`
+  or `Modal` it opened is closed with the pointer. Keyboard focus and hover still open it.
 - `AnchoredPanel` (and so `FilterChip`'s and `FilterBar`'s panels): as it opens, the focus goes to its first tab stop,
   passing over controls kept out of the tab order. A text filter's panel (a `TagInput` with words in it) put the focus
   on the first word's ✕, so typing went nowhere; it now goes to the text input, ready to type and press Enter.

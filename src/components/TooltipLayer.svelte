@@ -134,11 +134,14 @@
   }
 
   // The browser's interest in a tracked control (hovered, focused from the keyboard, long-pressed): cancelled where the
-  // tip doesn't show, so the browser doesn't open the layer itself.
+  // tip doesn't show, so the browser doesn't open the layer itself. Chromium also shows interest when the focus comes
+  // back to a control without the keyboard (a dialog closed with the pointer hands it back to its opener): a focus that
+  // isn't :focus-visible, with the pointer elsewhere, is not interest.
   /** @param {Event & { source?: Element }} event */
   function interest(event) {
     const entry = event.source && tracked.get(event.source)
-    if (!entry || !show(entry)) event.preventDefault()
+    const unseenFocus = entry?.node.matches(':focus:not(:focus-visible):not(:hover)')
+    if (!entry || unseenFocus || !show(entry)) event.preventDefault()
   }
 
   /** @param {Event & { source?: Element }} event */
