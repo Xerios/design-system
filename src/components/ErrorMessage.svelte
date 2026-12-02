@@ -365,7 +365,7 @@
      right (the icon's centre 20px in from the bubble's left edge, about where the text starts), and centred on it, 8px in
      from the window's edges, where leaning right would cross one. Where there is no room above, it goes under the whole
      field (--error-under, named by `field`), not under the icon, where it would cover the field's control. It hides
-     while its icon is scrolled out of view (`inView`, and anchors-visible for scroll boxes), and where no placement fits
+     while its icon is scrolled out of view (`inView`, and anchor-visible for scroll boxes), and where no placement fits
      (no-overflow) rather than spilling out of the window. */
   .anchored {
     position: fixed;
@@ -375,7 +375,7 @@
       --error-tip-fit,
       --error-tip-under,
       --error-tip-under-fit;
-    position-visibility: anchors-visible no-overflow;
+    position-visibility: anchor-visible no-overflow;
   }
   @position-try --error-tip-fit {
     position-area: block-start span-all;

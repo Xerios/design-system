@@ -117,7 +117,7 @@
       flip-block,
       flip-inline,
       flip-block flip-inline;
-    position-visibility: anchors-visible;
+    position-visibility: anchor-visible;
     /* A touch to the left of the button, so the content's text lines up under the button's own (mirrored when it flips
        to end at the button's right edge: a flip swaps the inline margins too). */
     margin-inline-start: calc(var(--space-1) * -1);
