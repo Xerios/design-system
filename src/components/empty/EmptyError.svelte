@@ -56,13 +56,15 @@
 <style>
   .empty-error {
     width: fit-content;
-    max-width: 480px;
+    max-width: 560px;
     margin: 48px auto;
     display: grid;
     grid-template-columns: auto 1px minmax(0, 1fr);
     align-items: center;
     gap: var(--space-5);
     text-align: start;
+    font-size: 16px;
+    line-height: 1.5;
   }
   .icon-slot {
     display: inline-flex;
@@ -77,11 +79,11 @@
   }
   .text {
     display: grid;
-    gap: 6px;
+    gap: var(--space-2);
     justify-items: start;
   }
   .title {
-    font: var(--w-semibold) 15px var(--font-display);
+    font: var(--w-semibold) 18px/1.35 var(--font-display);
     color: var(--fg);
   }
   p {

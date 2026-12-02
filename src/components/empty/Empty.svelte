@@ -34,14 +34,16 @@
 
 <style>
   .empty {
-    max-width: 420px;
+    max-width: 480px;
     margin: 48px auto;
     text-align: center;
     display: grid;
-    gap: 6px;
+    gap: var(--space-2);
+    font-size: 16px;
+    line-height: 1.5;
   }
   .title {
-    font: var(--w-semibold) 15px var(--font-display);
+    font: var(--w-semibold) 18px/1.35 var(--font-display);
     color: var(--fg);
   }
   p {

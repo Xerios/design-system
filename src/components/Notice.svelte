@@ -21,7 +21,7 @@
 </script>
 
 <p class={['notice', className]} data-tone={tone} {...rest}>
-  <Icon name={icon} size="sm" />
+  <Icon name={icon} />
   <span class="text">{@render children?.()}</span>
 </p>
 
@@ -31,11 +31,12 @@
     width: fit-content;
     align-items: flex-start;
     gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
+    padding: var(--space-2) var(--space-4);
     border: 1px solid var(--line);
     border-radius: var(--r);
     background: var(--tone-soft);
-    font-size: 12px;
+    font-size: 16px;
+    line-height: 1.5;
     color: var(--fg-2);
   }
   /* One line tall, so the icon sits centred on the first line of text. */

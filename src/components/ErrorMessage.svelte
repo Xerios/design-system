@@ -158,7 +158,7 @@
     in:fly={{ y: 0, duration: durations.short3 }}
     out:fly={{ y: 0, duration: 0 }}
   >
-    <Icon name="warning" size="sm" />
+    <Icon name="warning" />
     <span class="text">{message}</span>
   </p>
 {/if}
@@ -167,9 +167,10 @@
   .error {
     display: flex;
     align-items: flex-start;
-    gap: var(--space-1);
+    gap: var(--space-2);
     min-width: 0;
-    font-size: 12px;
+    font-size: 16px;
+    line-height: 1.4;
     color: var(--tone);
   }
   /* One line tall, so the icon sits centred on the first line of text and stays at the top when the text wraps. */
@@ -212,9 +213,7 @@
     width: max-content;
     max-width: min(360px, calc(100dvw - 32px));
     padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
-    /* The tooltip's type (css/atoms.css), not the 12px of an inline error. */
-    font-size: 16px;
-    line-height: 1.4;
+    gap: var(--space-1);
     border: 1px solid var(--tone);
     border-radius: var(--r);
     background: linear-gradient(var(--tone-soft), var(--tone-soft)), var(--elevated);

@@ -63,7 +63,14 @@ patch. Breaking entries are marked **Breaking** and say what to change in an app
 
 ### Changed
 
-- `TextField`, `TextArea`, `Select`, `TagInput`, `DatePicker`, `DateRangePicker`, `DateRangeSelect`: an error shows as a
+- `SideTip`: 16px text (headings and `small` too), up to 400px wide, with an arrow on the edge facing the list that
+  points at the middle of the item it describes. It sits 8px from the list (was 6px).
+- `Empty`, `Empty.Error`: 16px text and an 18px title.
+- `ErrorMessage` (inline): 16px text with a 16px ⚠ (was 12px and 14px), so it reads at the size of a tooltip; upload
+  components and `DatePicker` / `DateRangePicker` typed-date errors show it.
+- `Notice`: 16px text with a 16px icon (was 12px and 14px), and more padding at the sides.
+- `ActionCard`: 16px title, content and action labels (was 13px, 13px and 12px); the title's icon is 16px.
+
   red ⚠ after the label, with the message in a bubble over it (no longer under the control), so a dismissed message can
   be opened again from the ⚠. A field with a hidden label (and no ⓘ) keeps the bubble under it.
 - `ErrorMessage` (`floating`): the dismiss ✕ has no tooltip, and the bubble's text is 16px, as a tooltip's is, up to

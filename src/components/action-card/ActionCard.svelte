@@ -173,7 +173,7 @@
   {#if title}
     <header class="head">
       <svelte:element this={`h${level}`} class="title" id="{id}-title">
-        {#if icon}<Icon name={icon} size="sm" />{/if}
+        {#if icon}<Icon name={icon} />{/if}
         <span class="title-text">{title}</span>
       </svelte:element>
       {#if hasActions && where === 'head'}{@render toolbar()}{/if}
@@ -221,7 +221,7 @@
     flex: 1;
     min-width: 0;
     margin: 0;
-    font-size: 13px;
+    font-size: 16px;
     font-weight: var(--w-semibold);
     color: var(--fg);
   }
@@ -281,7 +281,7 @@
     border-color: transparent;
     background: none;
     box-shadow: none;
-    font-size: 12px;
+    font-size: 16px;
     color: var(--fg);
   }
   .actions :global(.btn.card-action .icon) {
@@ -298,7 +298,8 @@
   }
 
   .body {
-    font-size: 13px;
+    font-size: 16px;
+    line-height: 1.5;
     color: var(--fg);
   }
   .body > :global(:first-child) {

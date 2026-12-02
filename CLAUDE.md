@@ -68,7 +68,9 @@ The kitchen sink is a separate, private app in `kitchensink/` at the repo root (
   is a tint fading in from it towards the pointer inside a `DashOutline` (Linear's spaced dashes, open on the solid
   side). The row under the pointer still lights up on top of the tint. `Calendar` (one bar per week) and
   `DateRangeSelect` (one band behind its rows) draw it; follow them for a new one.
-- Text is 13px (12px for secondary and labels, 11px for counts), in px, as are the breakpoints. A box holding text gets
+- Text is 13px (12px for secondary and labels, 11px for counts), in px, as are the breakpoints. Text people stop to
+  read is 16px at least: tooltips, `SideTip`, error bubbles and inline `ErrorMessage`, `Notice`, `Empty` /
+  `Empty.Error` and `ActionCard`. A box holding text gets
   `min-height`, not `height`. Weights `--w-medium` and `--w-semibold`.
   Numbers, counts, dates and code use `--font-data` with `font-variant-numeric: tabular-nums`. Sentence
   case, no uppercase labels.
