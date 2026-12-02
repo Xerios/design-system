@@ -22,7 +22,7 @@
   const isOn = (i) => toggled[i] ?? !!items[i].checked
   // What it grows out of: the button it opened from, else the point. Taken as it opens, since closing clears the menu state.
   const origin = untrack(() => (level === 0 && opener ? opener : { x, y }))
-  const buttons = []
+  const buttons = $state([])
   const usable = $derived(items.map((it, i) => (it.separator || it.disabled ? -1 : i)).filter((i) => i >= 0))
 
   /** Attachment: measures the menu once rendered (off-screen, so its size isn't squeezed by the viewport edge), then

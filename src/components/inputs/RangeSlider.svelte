@@ -51,7 +51,7 @@
   /** @type {HTMLDivElement | undefined} */
   let track = $state()
   /** @type {HTMLDivElement[]} */
-  const thumbs = []
+  const thumbs = $state([])
   /** Which thumb is being dragged: 0 (from), 1 (to) or null. */
   let dragging = $state(/** @type {0 | 1 | null} */ (null))
 

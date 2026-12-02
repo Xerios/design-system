@@ -274,7 +274,7 @@
       flip-block,
       --error-tip-fit,
       --error-tip-fit flip-block;
-    position-visibility: anchors-visible;
+    position-visibility: anchor-visible;
   }
   @position-try --error-tip-fit {
     position-area: block-start span-all;

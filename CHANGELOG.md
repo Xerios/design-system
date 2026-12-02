@@ -116,6 +116,9 @@ patch. Breaking entries are marked **Breaking** and say what to change in an app
 - `AnchoredPanel` (and so `FilterBar`'s add button, `FilterChip`): closing the panel (Esc, or pressing its button
   again) no longer throws the button's tooltip to the top of the page; the tooltip that shows as the focus or the
   pointer comes back to the button stays under it.
+- `Select`, `DateField`, `DateRangeSelect`, `ErrorMessage` and `AnchoredPanel`: no more deprecation warning in
+  Chromium's console about `position-visibility: anchors-visible` (now `anchor-visible`).
+- `RangeSlider` and `MenuList`: no more `binding_property_non_reactive` warning from Svelte in the console.
 
 ## [0.3.1] - 2026-11-28
 
