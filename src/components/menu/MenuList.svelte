@@ -38,11 +38,11 @@
   let keying = $state(true)
   // Toggle items flipped while the menu is open (by index), so the switch moves without the caller rebuilding the items.
   let toggled = $state([])
-  const isOn = (i) => toggled[i] ?? !!items[i].checked
+  const isOn = i => toggled[i] ?? !!items[i].checked
   // What it grows out of: the button it opened from, else the point. Taken as it opens, since closing clears the menu state.
   const origin = untrack(() => (level === 0 && opener ? opener : { x, y }))
   const buttons = $state([])
-  const usable = $derived(items.map((it, i) => (it.separator || it.disabled ? -1 : i)).filter((i) => i >= 0))
+  const usable = $derived(items.map((it, i) => (it.separator || it.disabled ? -1 : i)).filter(i => i >= 0))
 
   /** Attachment: measures the menu once rendered (off-screen, so its size isn't squeezed by the viewport edge), then
    *  keeps it inside the viewport. Runs again if the position or items change. */
@@ -55,7 +55,7 @@
     if (top + r.height > innerHeight - 8) top = innerHeight - 8 - r.height
     // On whole device pixels: a submenu placed from its item's box lands on fractions of one, where text snaps to the
     // pixel grid but borders (a check box's) don't, so the two drift apart by up to half a pixel.
-    const snap = (v) => Math.round(Math.max(8, v) * devicePixelRatio) / devicePixelRatio
+    const snap = v => Math.round(Math.max(8, v) * devicePixelRatio) / devicePixelRatio
     node.style.left = `${snap(left)}px`
     node.style.top = `${snap(top)}px`
     if (autofocus) tick().then(() => focusAt(usable[0]))
@@ -142,7 +142,7 @@
         if (e.key.length === 1 && /\S/.test(e.key)) {
           const k = e.key.toLowerCase()
           const order = usable.slice(usable.indexOf(i) + 1).concat(usable.slice(0, usable.indexOf(i) + 1))
-          keyTo(order.find((j) => items[j].label.toLowerCase().startsWith(k)))
+          keyTo(order.find(j => items[j].label.toLowerCase().startsWith(k)))
         } else return
     }
     keying = true
@@ -209,7 +209,7 @@
   {onkeydown}
   onpointerenter={() => onenter?.()}
   onpointerleave={leave}
-  oncontextmenu={(e) => e.preventDefault()}
+  oncontextmenu={e => e.preventDefault()}
 >
   {#each items as item, i (i)}
     {#if item.separator}
@@ -226,9 +226,9 @@
         onclick={() => activate(i)}
         onpointermove={() => hover(i)}
       >
-        <span class="check" aria-hidden="true"
-          >{#if item.icon}<Icon name={item.icon} size="sm" />{/if}</span
-        >
+        <span class="check" aria-hidden="true">
+          {#if item.icon}<Icon name={item.icon} size="sm" />{/if}
+        </span>
         <span class="label">{item.label}</span>
         <span class="hint"><Icon name="external" size="sm" /></span>
       </a>
@@ -245,15 +245,18 @@
         aria-expanded={item.children ? sub?.index === i : undefined}
         disabled={item.disabled}
         tabindex="-1"
-        onclick={(e) => activate(i, e)}
+        onclick={e => activate(i, e)}
         onpointermove={() => hover(i)}
       >
-        <span class="check"
-          >{#if item.checked !== undefined && !item.toggle}<span class="box" aria-hidden="true"><Icon name="checkBold" size="sm" /></span
-            >{:else if item.icon}<Icon name={item.icon} size="sm" />{/if}</span
-        >
+        <span class="check">
+          {#if item.checked !== undefined && !item.toggle}<span class="box" aria-hidden="true">
+              <Icon name="checkBold" size="sm" />
+            </span>{:else if item.icon}<Icon name={item.icon} size="sm" />{/if}
+        </span>
         <span class="label">{item.label}</span>
-        {#if item.toggle}<span class="knob" aria-hidden="true"></span>{:else if item.children}<span class="hint"><Icon name="caretRight" size="sm" /></span>{:else if item.hint}<span class="hint">{item.hint}</span>{/if}
+        {#if item.toggle}<span class="knob" aria-hidden="true"></span>{:else if item.children}<span class="hint">
+            <Icon name="caretRight" size="sm" />
+          </span>{:else if item.hint}<span class="hint">{item.hint}</span>{/if}
       </button>
     {/if}
   {/each}
@@ -291,10 +294,8 @@
     max-height: calc(100dvh - 16px);
     overflow-y: auto;
     overscroll-behavior: contain;
-    border: 1px solid transparent;
-    background:
-      linear-gradient(var(--elevated), var(--elevated)) padding-box,
-      var(--edge-grad-float);
+    border: 1px solid var(--line-strong);
+    background: var(--surface-3);
     color: var(--fg);
     border-radius: var(--r-lg);
     padding: 4px;

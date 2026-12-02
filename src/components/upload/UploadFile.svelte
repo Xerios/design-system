@@ -16,8 +16,8 @@
    *
    * file: the chosen File, or null (bindable). onchange(file): after a pick, a drop or a clear.
    * label: the button's text while empty (default "Choose file"). accept: as on a file input ('.pdf,image/*'). Dropped
-   * files are held to it too; a drop with nothing that fits says so under the control. id: on the button, for a
-   * <label for>. disabled. error: a message from the app: the control turns red and shows it in a bubble underneath.
+   * files are held to it too; a drop with nothing that fits says so over the control. id: on the button, for a
+   * <label for>. disabled. error: a message from the app: the control turns red and shows it in a bubble over it.
    * Other attributes (class…) and attachments go to the wrapping <div>, which is also where files can be dropped.
    *
    * Keyboard: Enter or Space opens the picker (to replace the file, once there is one); Delete or Backspace clears it.
@@ -100,6 +100,7 @@
   />
   <ErrorMessage
     floating
+    above
     id="{uid}-error"
     message={problem}
     ondismiss={() => {
@@ -111,7 +112,7 @@
 
 <style>
   /* As wide as what it shows, so the drop target is the control and not the row it sits in. Positioned, for the
-     error bubble hanging under it. */
+     error bubble standing over it. */
   .upload {
     position: relative;
     display: flex;

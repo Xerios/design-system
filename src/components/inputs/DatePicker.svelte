@@ -24,6 +24,7 @@
   import DateField from './DateField.svelte'
   import DateInput from './DateInput.svelte'
   import ErrorMessage from '../ErrorMessage.svelte'
+  import { editedError } from '../../lib/edited-error.svelte.js'
   import { clamp, formatShort, monthOf, nearest, today, within } from '../../lib/dates.js'
 
   /**
@@ -45,6 +46,8 @@
    */
   /** @type {Props & Omit<import('svelte/elements').HTMLButtonAttributes, keyof Props>} */
   let { value = $bindable(''), id, label, min = null, max = null, allowed = null, placeholder, weekStart = 1, clearable = true, error = '', disabled = false, ...field } = $props()
+  // The app's message goes once the value is changed (see lib/edited-error.svelte.js).
+  const appError = editedError(() => error, () => value)
 
   /** @type {HTMLDivElement | undefined} */
   let calendar = $state()
@@ -77,7 +80,7 @@
   {placeholder}
   hasValue={!!value}
   onclear={clearable ? () => ((value = ''), (typed = '')) : undefined}
-  {error}
+  error={appError.current}
   {...field}
 >
   {#snippet inputs(close)}

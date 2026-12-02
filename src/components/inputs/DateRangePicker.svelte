@@ -24,6 +24,7 @@
   import DateInput from './DateInput.svelte'
   import RangeShortcuts from './RangeShortcuts.svelte'
   import ErrorMessage from '../ErrorMessage.svelte'
+  import { editedError } from '../../lib/edited-error.svelte.js'
   import { clamp, compare, formatShort, formatSpan, monthOf, rangeShortcuts, today } from '../../lib/dates.js'
 
   /**
@@ -58,6 +59,8 @@
     disabled = false,
     ...field
   } = $props()
+  // The app's message goes once the value is changed (see lib/edited-error.svelte.js).
+  const appError = editedError(() => error, () => value)
 
   /** @type {HTMLDivElement | undefined} */
   let days = $state()
@@ -146,7 +149,7 @@
   {placeholder}
   hasValue={!!(first || value[0] || value[1])}
   onclear={clearable ? () => ((value = ['', '']), (first = null), (typed = ['', ''])) : undefined}
-  {error}
+  error={appError.current}
   {...field}
 >
   {#snippet inputs(close)}

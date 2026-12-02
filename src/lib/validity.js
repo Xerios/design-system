@@ -9,11 +9,17 @@
  * report(message): called with the browser's message when a native constraint fails, and with '' once the
  * field is edited or the app clears its error. A field is checked only when its form is validated (submit,
  * checkValidity, reportValidity), never for being left or while it is typed in.
+ * failed(): optional, called each time a check finds the field invalid, the app's message included (a field that put
+ * that message away once edited, lib/edited-error.svelte.js, shows it again).
  *
  * The browser's own bubble is suppressed, since the field shows the message itself; in its place the first
  * invalid control of the form takes the focus.
+ *
+ * @param {() => string | null | undefined} error
+ * @param {(message: string) => void} report
+ * @param {() => void} [failed]
  */
-export function validity(error, report) {
+export function validity(error, report, failed) {
   return (node) => {
     const message = error() || ''
     node.setCustomValidity(message)
@@ -21,6 +27,7 @@ export function validity(error, report) {
 
     const invalid = (event) => {
       event.preventDefault()
+      failed?.()
       report(node.validity.customError ? '' : node.validationMessage)
       if (node.form?.querySelector(':invalid') === node) node.focus()
     }

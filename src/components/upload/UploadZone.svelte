@@ -6,7 +6,7 @@
   import { UPLOAD_ZONE } from './context.js'
   /**
    * A larger place to drop files on, for the Upload inside it: whatever is dropped anywhere on the zone goes to that
-   * Upload as if dropped on its button (held to its `accept`, with its error under it). Import it as Upload.Zone
+   * Upload as if dropped on its button (held to its `accept`, with its error over it). Import it as Upload.Zone
    * (components/upload/index.js).
    *
    *   <Upload.Zone>

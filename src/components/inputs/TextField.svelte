@@ -5,9 +5,10 @@
   import { validity } from '../../lib/validity.js'
   import { composing } from '../../lib/dom.js'
   import { invalid } from '../../lib/invalid.js'
+  import { editedError } from '../../lib/edited-error.svelte.js'
   /**
    * Text input with optional search icon and shortcut hint; search fields (type 'search') also get a clear button, and Esc clears them. `compact`: 28px, for toolbars (see SearchField).
-   * error: a message from the app; the field turns red and shows it in a bubble on a red ⊗ after the label (see FieldLabel), which can be dismissed and opened again from the ⊗. Native constraints work the same way:
+   * error: a message from the app; the field is marked invalid (aria-invalid) and shows it in a bubble on a red ⊗ after the label (see FieldLabel), which can be dismissed and opened again from the ⊗. Native constraints work the same way:
    * pass `required`, `pattern`, `minlength`… (any other attribute goes to the <input>) and the browser's own message
    * shows there once its form is validated (never just for leaving the field). See lib/validity.js, and lib/field-errors.svelte.js
    * for a form's worth of them.
@@ -49,7 +50,9 @@
   } = $props()
   let input = $state()
   let native = $state('') // the browser's message for a failed native constraint
-  const problem = $derived(error || native)
+  // The app's message goes once the text is edited (and comes back if the form is validated with it still set).
+  const appError = editedError(() => error, () => value)
+  const problem = $derived(appError.current || native)
   export const focus = () => input?.focus()
 
   function onkeydown(e) {
@@ -90,6 +93,7 @@
       {@attach validity(
         () => error,
         (message) => (native = message),
+        appError.show,
       )}
     />
     {#if value && type === 'search'}

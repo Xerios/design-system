@@ -619,7 +619,7 @@
 /* Label above every form control (custom inputs share it). */
 /* The box a text field draws (TextField, TextArea, TagInput): sunken, the opposite of a raised button. A faint fill
    inside an inset hairline, pressed into the surface (--sunken-shadow, the raised controls' shadow inside out). Focus turns the hairline
-   to the accent and adds the ring; a message turns it red. */
+   to the accent and doubles it outside. An error leaves it as it is: the ⊗ after the label says so. */
 .field-box {
   border-radius: var(--r);
   background: var(--control-2);
@@ -634,26 +634,13 @@
 
 .field-box:focus-within {
   box-shadow:
-    inset 0 0 0 1px var(--accent-line),
-    var(--ring);
-}
-
-/* Red only once there is a message (aria-invalid), not on the browser's :user-invalid, which fires as soon as a field is left. */
-.field-box:has([aria-invalid='true']) {
-  box-shadow:
-    inset 0 0 0 1px var(--danger),
-    var(--shadow-sm);
-}
-
-.field-box:has([aria-invalid='true']):focus-within {
-  box-shadow:
-    inset 0 0 0 1px var(--danger),
-    0 0 0 2px color-mix(in lch, var(--danger) 30%, transparent);
+    inset 0 0 0 1px var(--accent),
+    0 0 0 1px var(--accent);
 }
 
 .field-label {
   font-size: 12px;
-  color: var(--fg);
+  color: var(--fg-2);
   font-weight: var(--w-medium);
   white-space: nowrap;
 }

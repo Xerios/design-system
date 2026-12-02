@@ -162,7 +162,7 @@
     }),
   )
   /** The add list: the recent filters and "Show more" (above a rule, unless folded away), then the fields; those already
-   *  filtered by dimmed, a boolean one with its switch. */
+   *  filtered by dimmed (a boolean one too, its switch left clear). */
   const listOptions = $derived([
     ...(hist?.collapsed ? [] : (allRecent ? recents : recents.slice(0, recent))).map(({ entry, field, value }) => {
       const said = describe(entry, field)
@@ -182,7 +182,7 @@
       : []),
     ...fields.filter(editable).map((f) => {
       const on = filters.some((x) => x.field === f.key)
-      return { value: f.key, label: f.label, icon: f.icon, tone: f.tone, muted: on && !isFlag(f), switch: isFlag(f) ? on : undefined }
+      return { value: f.key, label: f.label, icon: f.icon, tone: f.tone, muted: on, switch: isFlag(f) ? on : undefined }
     }),
   ])
   /** @param {any} v */

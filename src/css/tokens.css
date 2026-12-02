@@ -156,6 +156,7 @@
     0 0 0 1px light-dark(transparent, rgb(0 0 0 / 0.2)), 0 2px 32px light-dark(transparent, rgb(0 0 0 / 0.25)),
     0 8px 16px light-dark(transparent, rgb(0 0 0 / 0.2)), 0 6px 24px light-dark(rgb(0 0 0 / 0.08), transparent),
     0 1px 3px light-dark(rgb(0 0 0 / 0.05), transparent);
+  /* A soft accent ring round a control that is open (a dropdown showing its list). Focus is the solid --accent instead. */
   --ring: 0 0 0 2px light-dark(color-mix(in lch, var(--accent) 30%, transparent), color-mix(in lch, var(--accent) 40%, transparent));
   /* Translucent chrome over scrolling content. */
   --glass: light-dark(color-mix(in lch, var(--bg) 82%, transparent), color-mix(in lch, var(--bg) 80%, transparent));

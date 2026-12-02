@@ -17,7 +17,7 @@
    * files: the chosen Files (bindable; a new array on every change). onchange(files): after a pick, a drop or a removal.
    * label: the button's text while the list is empty (default "Choose files"); addLabel: once it isn't (default "Add
    * files"). accept: as on a file input; dropped files are held to it too, and a drop with nothing that fits says so
-   * under the control. id: on the button. disabled. error: a message from the app, in a bubble under the control.
+   * under the control. id: on the button. disabled. error: a message from the app, in a bubble over the control.
    * Other attributes (class…) and attachments go to the wrapping <div>, which is also where files can be dropped.
    *
    * Keyboard: Enter or Space on the button opens the picker. Tab goes through each card's ✕; removing one moves the
@@ -140,6 +140,7 @@
   />
   <ErrorMessage
     floating
+    above
     id="{uid}-error"
     message={problem}
     ondismiss={() => {

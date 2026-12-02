@@ -15,10 +15,10 @@
    *
    * file: the chosen File, or null (bindable). onchange(file): after a pick, a drop or a clear.
    * label: the button's text while empty (default "Choose image"). accept: as on a file input (default "image/*").
-   * Dropped files are held to it too; a drop with nothing that fits says so under the control. maxSize: the largest
+   * Dropped files are held to it too; a drop with nothing that fits says so over the control. maxSize: the largest
    * image taken, in bytes (default 10 MB; Infinity for none); a bigger one, picked or dropped, is turned away with the
-   * reason under the control. id: on the button.
-   * disabled. error: a message from the app: the control turns red and shows it in a bubble underneath.
+   * reason over the control. id: on the button.
+   * disabled. error: a message from the app: the control turns red and shows it in a bubble over it.
    * Other attributes (class…) and attachments go to the wrapping <div>, which is also where an image can be dropped.
    *
    * Keyboard: Enter or Space opens the picker (to replace the image, once there is one); Delete or Backspace clears it.
@@ -116,6 +116,7 @@
   />
   <ErrorMessage
     floating
+    above
     id="{uid}-error"
     message={problem}
     ondismiss={() => {

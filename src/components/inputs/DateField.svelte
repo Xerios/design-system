@@ -249,17 +249,15 @@
   .trigger:disabled .caret {
     opacity: 0.4;
   }
-  /* Focused, it sits flat inside the ring, as Select's does. */
-  .trigger:focus-visible {
+  /* Open, a soft accent ring; focused, the accent itself; flat inside either, as Select's is. */
+  .trigger[aria-expanded='true'] {
     border-color: var(--accent-line);
     box-shadow: var(--ring);
+  }
+  .trigger:focus-visible {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
     outline: none;
-  }
-  .trigger:global([aria-invalid='true']) {
-    border-color: var(--danger);
-  }
-  .trigger:global([aria-invalid='true']):focus-visible {
-    box-shadow: 0 0 0 2px color-mix(in lch, var(--danger) 30%, transparent);
   }
   .icon {
     flex: none;

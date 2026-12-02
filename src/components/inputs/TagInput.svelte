@@ -26,6 +26,7 @@
   import { composing } from '../../lib/dom.js'
   import { announce } from '../../lib/announce.js'
   import { invalid } from '../../lib/invalid.js'
+  import { editedError } from '../../lib/edited-error.svelte.js'
   import { UndoHistory, undoCommand, sameItems } from '../../lib/undo.js'
 
   /**
@@ -62,7 +63,9 @@
   let box = $state()
   let draft = $state('')
   let rejected = $state('') // validate's message for the text left in the input
-  const problem = $derived(rejected || error)
+  // The app's message goes once the tags or the typed text change (see lib/edited-error.svelte.js).
+  const appError = editedError(() => error, () => [value, draft])
+  const problem = $derived(rejected || appError.current)
 
   // Undo history, the field's own (lib/undo.js): tags added or removed, a paste, Escape, typing a run at a time.
   /** @typedef {{ value: string[], draft: string, start: number, end: number, selected: string | null }} Snapshot */

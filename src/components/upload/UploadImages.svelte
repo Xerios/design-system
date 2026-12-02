@@ -16,10 +16,10 @@
    *
    * files: the chosen Files (bindable; a new array on every change). onchange(files): after a pick, a drop or a removal.
    * label: the add tile's text (default "Add images"). accept: as on a file input (default "image/*"); dropped files are
-   * held to it too, and a drop with nothing that fits says so under the control. maxSize: the largest image taken, in
+   * held to it too, and a drop with nothing that fits says so over the control. maxSize: the largest image taken, in
    * bytes (default 10 MB; Infinity for none); bigger ones, picked or dropped, are left out and the reason shows under
    * the control, while the rest are added. id: on the add tile. disabled. error: a
-   * message from the app, in a bubble under the control. Other attributes (class…) and attachments go to the wrapping
+   * message from the app, in a bubble over the control. Other attributes (class…) and attachments go to the wrapping
    * <div>, which is also where images can be dropped.
    *
    * Keyboard: Enter or Space on the add tile opens the picker. Tab goes through each thumbnail's ✕; removing one moves
@@ -146,6 +146,7 @@
   />
   <ErrorMessage
     floating
+    above
     id="{uid}-error"
     message={problem}
     ondismiss={() => {

@@ -17,13 +17,15 @@
    * tip: a red ⊗, a button, with the message in a red bubble pointing at it: over it, and where there is no room above,
    * under the field it belongs to (the parent of the `.field-head` row it stands in; under the icon itself outside one),
    * so the bubble never covers the field's control. The bubble shows as the message arrives; its ✕ (or Esc, or the
-   * icon) hides it, and the icon shows it again. A new message shows it again too. Once dismissed, resting the pointer
+   * icon) hides it, and the icon shows it again. A new message shows it again too, and a press or a key in the field
+   * (Tab aside) hides it, the ⊗ staying. Once dismissed, resting the pointer
    * on the icon for --delay-tip shows the bubble until the pointer leaves the icon and the bubble (a press on the icon
    * then keeps it open). The bubble isn't drawn while the icon is scrolled out of view, or where it has no room on
    * either side. The fields (TextField, TextArea, Select, TagInput, DateField, DateRangeSelect) put one after their
    * label through FieldLabel's `error`, so a dismissed message is always one press away.
    * floating: a red bubble with an arrow, hanging under the nearest positioned ancestor (the control), over what follows,
-   * so nothing shifts when it appears. Dismissing hides it until the message changes; the control keeps its invalid
+   * so nothing shifts when it appears; with `above`, standing over it instead, over what comes before (the upload
+   * controls, whose drop target and file list grow downwards). Dismissing hides it until the message changes; the control keeps its invalid
    * style. FieldLabel falls back to it for a field whose label is hidden.
    * The tip's bubble appears and goes at once. The floating one drops in from its control and lifts away as it goes; the
    * inline one fades in and goes at once, so the layout after it doesn't wait on a fade.
@@ -38,11 +40,12 @@
    * @property {string} [message]
    * @property {string} [id]
    * @property {boolean} [floating]
+   * @property {boolean} [above] floating: over the control instead of under it
    * @property {boolean} [tip]
    * @property {(() => void) | null} [ondismiss]
    */
   /** @type {Props & Omit<import('svelte/elements').HTMLAttributes<HTMLElement>, keyof Props>} */
-  let { message = '', id = undefined, floating = false, tip = false, ondismiss = null, class: className, ...rest } = $props()
+  let { message = '', id = undefined, floating = false, above = false, tip = false, ondismiss = null, class: className, ...rest } = $props()
   const uid = $props.id()
   const anchor = `--error-${uid}`
   // Set by the dismiss button (and the tip's icon); a new message resets it, so that one shows again.
@@ -109,7 +112,21 @@
     const name = `--error-field-${uid}`
     const unname = addAnchorName(box, name)
     under = name
+    // Working with the field (a press or a key in it, outside this tip) puts the bubble away, as its ✕ does but leaving
+    // the focus where it is: the ⊗ stays to show it again. Moving through with Tab, or a modifier alone, doesn't count.
+    /** @param {Event} e */
+    const used = (e) => {
+      if (node.contains(/** @type {Node} */ (e.target))) return
+      if (e instanceof KeyboardEvent && ['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return
+      clearTimeout(peekTimer)
+      dismissed = true
+      peek = false
+    }
+    box.addEventListener('pointerdown', used)
+    box.addEventListener('keydown', used)
     return () => {
+      box.removeEventListener('pointerdown', used)
+      box.removeEventListener('keydown', used)
       unname()
       under = anchor
     }
@@ -207,11 +224,11 @@
   {#if message && id}<span {id} hidden>{message}</span>{/if}
   {#if shown}
     <p
-      class={['error', 'bubble', 'hanging', className]}
+      class={['error', 'bubble', 'hanging', above && 'above', className]}
       data-tone="danger"
       {...rest}
-      in:fly={{ y: -4, duration: durations.short3 }}
-      out:fly={{ y: -4, duration: durations.short2 }}
+      in:fly={{ y: above ? 4 : -4, duration: durations.short3 }}
+      out:fly={{ y: above ? 4 : -4, duration: durations.short2 }}
     >
       <Icon name="xCircle" size="sm" />
       <span class="text">{message}</span>
@@ -330,6 +347,18 @@
     border-bottom: 0;
     background: inherit;
     rotate: 45deg;
+  }
+  /* Above: standing over the control, its arrow under it pointing down. */
+  .hanging.above {
+    top: auto;
+    bottom: calc(100% + var(--space-2));
+  }
+  .hanging.above::before {
+    top: auto;
+    bottom: calc(var(--space-1) * -1 - 1px);
+    border: 1px solid var(--tone);
+    border-top: 0;
+    border-left: 0;
   }
 
   /* The tip's bubble, placed by CSS anchor positioning on its ⊗ glyph, so no scroll box clips it: over the icon, leaning

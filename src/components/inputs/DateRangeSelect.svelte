@@ -32,6 +32,7 @@
   import FieldLabel from './FieldLabel.svelte'
   import RangeShortcuts from './RangeShortcuts.svelte'
   import { invalid } from '../../lib/invalid.js'
+  import { editedError } from '../../lib/edited-error.svelte.js'
   import { topLayer, pressedOutside } from '../../lib/dom.js'
   import { pop } from '../../lib/motion.js'
   import { reveal } from '../../lib/reveal.js'
@@ -71,6 +72,8 @@
 
   const uid = $props.id()
   const anchor = `--date-list-${uid}`
+  // The app's message goes once the value is changed (see lib/edited-error.svelte.js).
+  const appError = editedError(() => error, () => value)
   /** @type {HTMLButtonElement | undefined} */
   let button = $state()
   /** @type {HTMLDivElement | undefined} */
@@ -237,7 +240,7 @@
 {/snippet}
 
 <div class="field">
-  <FieldLabel for={id} id="{id}-label" {label} {note} {info} {hideLabel} {error} onerrordismiss={() => button?.focus()} />
+  <FieldLabel for={id} id="{id}-label" {label} {note} {info} {hideLabel} error={appError.current} onerrordismiss={() => button?.focus()} />
   <button
     {id}
     bind:this={button}
@@ -249,7 +252,7 @@
     aria-haspopup="dialog"
     aria-expanded={open}
     aria-labelledby="{id}-label {id}"
-    {@attach invalid(error && `${id}-error`)}
+    {@attach invalid(appError.current && `${id}-error`)}
     onclick={() => (open ? close() : show())}
     onkeydown={onButtonKey}
   >
@@ -351,17 +354,15 @@
   .trigger:disabled .caret {
     opacity: 0.4;
   }
-  /* Focused, it sits flat inside the ring, as Select's does. */
-  .trigger:focus-visible {
+  /* Open, a soft accent ring; focused, the accent itself; flat inside either, as Select's is. */
+  .trigger[aria-expanded='true'] {
     border-color: var(--accent-line);
     box-shadow: var(--ring);
+  }
+  .trigger:focus-visible {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
     outline: none;
-  }
-  .trigger:global([aria-invalid='true']) {
-    border-color: var(--danger);
-  }
-  .trigger:global([aria-invalid='true']):focus-visible {
-    box-shadow: 0 0 0 2px color-mix(in lch, var(--danger) 30%, transparent);
   }
   .icon {
     flex: none;

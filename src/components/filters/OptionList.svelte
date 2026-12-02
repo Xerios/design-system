@@ -518,7 +518,8 @@
     color: var(--tone);
   }
   /* Still pickable, but set back: a field already in use, a filter already applied. Faded as a whole (its icon, in
-     whatever tone, with its label and hint), not recoloured; the row's fill and ring stay as they are. */
+     whatever tone, with its label and hint), not recoloured; the row's fill and ring stay as they are, and so does a
+     switch row's switch, which still says plainly whether it is on. */
   .muted > :is(.lead, .label, .hint) {
     opacity: 0.5;
   }

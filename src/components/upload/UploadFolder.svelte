@@ -16,7 +16,7 @@
    * folder: `{ name, files }` or null (bindable). Each file is `{ path, file }`, its path inside the folder
    * ('assets/app.css'), so the folder's own name is not part of it. onchange(folder): after a pick, a drop or a clear.
    * label: the button's text while empty (default "Choose folder"). id: on the button. disabled. error: a message from the
-   * app, in a bubble under the control. Other attributes (class…) and attachments go to the wrapping <div>, which is
+   * app, in a bubble over the control. Other attributes (class…) and attachments go to the wrapping <div>, which is
    * also where a folder can be dropped. A dropped folder is read before it is taken, which can take a moment for a big
    * one: the button says so meanwhile.
    *
@@ -132,6 +132,7 @@
   />
   <ErrorMessage
     floating
+    above
     id="{uid}-error"
     message={problem}
     ondismiss={() => {

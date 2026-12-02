@@ -3,7 +3,7 @@
    * Multi-line text field matching TextField (Linear's composer): the shared .field-box (faint fill, inset hairline
    * with a lit top edge, 8px corners, accent hairline and ring while focused). Grows with its content up to 40% of the window, then scrolls; resizable.
    * Other props (placeholder, events, autofocus, data-*) go to the <textarea>. Call focus() to jump into it.
-   * error: a message from the app; the field turns red and shows it in a bubble on a red ⊗ after the label (see FieldLabel), which can be dismissed and opened again from the ⊗. Native constraints (`required`,
+   * error: a message from the app; the field is marked invalid (aria-invalid) and shows it in a bubble on a red ⊗ after the label (see FieldLabel), which can be dismissed and opened again from the ⊗. Native constraints (`required`,
    * `minlength`…) report the browser's own message the same way. See lib/validity.js.
    * info: what the field is for or how to fill it, behind an ⓘ next to the label (see InfoTip).
    * note: dimmed text after the label, such as '(optional)' (see .label-note); screen readers read it as part of the label.
@@ -11,6 +11,7 @@
   import FieldLabel from './FieldLabel.svelte'
   import { validity } from '../../lib/validity.js'
   import { invalid } from '../../lib/invalid.js'
+  import { editedError } from '../../lib/edited-error.svelte.js'
   /**
    * @typedef {object} Props
    * @property {string} [value] bindable
@@ -26,7 +27,9 @@
   let { value = $bindable(''), id, label, hideLabel = false, rows = 3, error = '', info = '', note = '', ...rest } = $props()
   let area = $state()
   let native = $state('') // the browser's message for a failed native constraint
-  const problem = $derived(error || native)
+  // The app's message goes once the text is edited (and comes back if the form is validated with it still set).
+  const appError = editedError(() => error, () => value)
+  const problem = $derived(appError.current || native)
   export const focus = () => area?.focus()
 </script>
 
@@ -45,6 +48,7 @@
       {@attach validity(
         () => error,
         (message) => (native = message),
+        appError.show,
       )}></textarea>
   </div>
 </div>

@@ -14,6 +14,8 @@ patch. Breaking entries are marked **Breaking** and say what to change in an app
   shows it again: pressed, or with the pointer resting on it for `--delay-tip`, until the pointer leaves. The bubble
   isn't drawn while the ⊗ is scrolled out of view.
 - `Icon`: `xCircle`, an x in a circle (Phosphor's x-circle).
+- `ErrorMessage`: `above`, for a `floating` bubble standing over its control instead of hanging under it.
+- `validity(error, report, failed)` (lib/validity.js): `failed()`, called each time a check finds the field invalid.
 - `cssTime(node, name)` (lib/dom.js): a time token such as `--delay-tip`, as an element sees it, in ms.
 - `--delay-tip` token (500ms): how long the pointer or the keyboard rests on a control before its tooltip shows.
 - `FieldLabel`: `error`, `errorId` and `onerrordismiss`: the field's error as a ⊗ after the label (ErrorMessage's
@@ -71,6 +73,26 @@ patch. Breaking entries are marked **Breaking** and say what to change in an app
 - `Tile` as a checkbox (on its own or in a `multiple` group): a press in its content, a control there included,
   now checks it while it is unchecked, and the whole tile lights up under the pointer then. Only its top row unchecks
   it, as before. A press that selects text, or whose default an inner control prevented, leaves it as it is.
+- `.field-label` (and so every field's label): `--fg-2` instead of `--fg`.
+- Field focus (`.field-box`: `TextField`, `TextArea`, `TagInput`; the triggers of `Select`, `DateField`,
+  `DateRangeSelect`): a solid `--accent` edge, instead of the soft ring.
+- `Select`, `DateField`, `DateRangeSelect`: while the list or panel is open, the trigger has the soft accent ring
+  (`--ring`), so it shows which dropdown is open.
+- `Select`, `DateField`, `DateRangeSelect` and `.field-box` with an error (`aria-invalid`) are no longer edged in red:
+  the ⊗ after the label marks it.
+- `Tile` checked: a soft accent edge (`--accent-line`) instead of the solid `--accent`, which is kept for its focus ring.
+- `[data-menu-target]` (the item a context menu acts on, while it is open): the soft accent ring (`--accent-line`)
+  instead of the solid accent.
+- `FilterBar`: a boolean field that is on is dimmed in the add list (its icon and label) like any field already
+  filtered by; its switch stays clear.
+- `TextField`, `TextArea`, `TagInput`, `Select`, `DatePicker`, `DateRangePicker`, `DateRangeSelect`: an `error` from
+  the app goes (⊗, bubble and `aria-invalid`) as soon as the value is changed, without waiting for the app to clear it.
+  It comes back if the value goes back to the one it was about, or the app sends another message; a text field whose
+  form is validated again with the message still set shows it again.
+- `ErrorMessage` `tip` (every field's error): a press or a key in its field (Tab aside) hides the bubble, as its ✕
+  does but leaving the focus where it is; the ⊗ stays to show it again.
+- `Upload.File`, `Upload.Files`, `Upload.Folder`, `Upload.Image`, `Upload.Images`: the error bubble stands over the
+  control instead of hanging under it.
 - `ErrorMessage` (and so every field's error): the icon is a ⊗ (an x in a circle) instead of a ! in a circle, so beside
   a label it can't be taken for an `InfoTip`'s ⓘ.
 - Tooltips (the `tooltip` attachment, `InfoTip`) no longer show the moment the pointer or focus reaches a control: they

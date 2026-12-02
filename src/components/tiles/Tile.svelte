@@ -224,8 +224,9 @@
   .checkbox:not(.off, .on) .body :global(:is(input, textarea, select, [contenteditable])) {
     cursor: auto;
   }
+  /* Checked: a soft accent edge over the tinted fill; the solid accent is kept for the focus ring. */
   .on {
-    border-color: var(--accent);
+    border-color: var(--accent-line);
   }
   .on::before {
     background: var(--accent-soft);

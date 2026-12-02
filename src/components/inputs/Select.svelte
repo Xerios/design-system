@@ -12,7 +12,7 @@
    * ghost: a flat button with no raised edges (for toolbars and dense rows); the default is raised.
    * disabled: shows the value but doesn't open: flat with no fill, a faded caret and the not-allowed cursor (e.g. when
    * there is only one choice).
-   * error: a message from the app; the button turns red (aria-invalid, set by lib/invalid.js) and shows it in a bubble on a red ⊗ after the label (see FieldLabel), which can be dismissed and opened again from the ⊗.
+   * error: a message from the app; the button is marked invalid (aria-invalid, set by lib/invalid.js; not restyled, the label shows the error) and shows it in a bubble on a red ⊗ after the label (see FieldLabel), which can be dismissed and opened again from the ⊗.
    * info: what the choice is for, behind an ⓘ next to the label (see InfoTip).
    * note: dimmed text after the label, such as '(optional)' (see .label-note); screen readers read it as part of the label.
    * search: 'auto' (default: a ListSearch field at the top of the list when there are more than 8 options), true or
@@ -46,6 +46,7 @@
   import Shimmer from '../Shimmer.svelte'
   import { tooltip } from '../../lib/tooltip.js'
   import { invalid } from '../../lib/invalid.js'
+  import { editedError } from '../../lib/edited-error.svelte.js'
   import { observeSize } from '../../lib/observe.js'
   import { topLayer, pressedOutside } from '../../lib/dom.js' // the list lives in the top layer: no scrolling parent clips it, no modal dialog covers it
   import { pop } from '../../lib/motion.js'
@@ -98,6 +99,8 @@
     class: className,
     ...rest
   } = $props()
+  // The app's message goes once the value is changed (see lib/edited-error.svelte.js).
+  const appError = editedError(() => error, () => value)
   let open = $state(false)
   let active = $state(0)
   let button = $state(),
@@ -281,7 +284,7 @@
 <div class="field">
   <!-- A real label for the trigger button: clicking it activates the button, so it opens the list, as clicking a text
        field's label puts you in the field. -->
-  <FieldLabel for={id} id="{id}-label" {label} {note} {info} {hideLabel} {error} onerrordismiss={() => button?.focus()} />
+  <FieldLabel for={id} id="{id}-label" {label} {note} {info} {hideLabel} error={appError.current} onerrordismiss={() => button?.focus()} />
   <div class="wrap">
     <button
       {id}
@@ -298,7 +301,7 @@
       aria-busy={loading || undefined}
       aria-disabled={loading || undefined}
       aria-labelledby="{id}-label {id}"
-      {@attach invalid(error && `${id}-error`)}
+      {@attach invalid(appError.current && `${id}-error`)}
       onclick={() => (open ? hide() : show())}
       onkeydown={onButtonKey}
       {@attach tooltip(cut && !open ? current?.label : '')}
@@ -453,18 +456,17 @@
   .trigger:disabled .caret {
     opacity: 0.4;
   }
-  /* Focused, it sits flat inside the ring: the raise's outer contact ring would draw a dark line through it. */
-  .trigger:focus-visible {
+  /* Open: a soft accent ring marks it as the one whose list is showing. Focused: the accent itself, its edge and a hairline
+     outside it. Either way it sits flat inside the ring: the raise's outer contact ring would draw a dark line through
+     it. An error doesn't turn it red: the ⊗ after the label says so. */
+  .trigger[aria-expanded='true'] {
     border-color: var(--accent-line);
     box-shadow: var(--ring);
+  }
+  .trigger:focus-visible {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
     outline: none;
-  }
-  /* :global: the attribute is set by the invalid attachment, at runtime, where Svelte can't see it. */
-  .trigger:global([aria-invalid='true']) {
-    border-color: var(--danger);
-  }
-  .trigger:global([aria-invalid='true']):focus-visible {
-    box-shadow: 0 0 0 2px color-mix(in lch, var(--danger) 30%, transparent);
   }
   /* Long values (model ids…) are cut with an ellipsis on one line; the full text is in the tooltip. */
   .trigger :global(.value),
