@@ -42,6 +42,12 @@ The kitchen sink is a separate, private app in `kitchensink/` at the repo root (
   a gap of the surface opens just inside its edge (edge, gap, fill). `.held` on a chosen, solid item; `.keyed` on any
   other item the keyboard is on, shown only while the keyboard is in use; `.holds` / `.keys` where real `:hover` and
   `:focus-visible` drive it (css/atoms.css). Set `--held-gap` when the list doesn't sit on `--elevated`.
+- Accent outlines come in two strengths, never mixed up. Hard (`--accent`) is focus and only focus: the global
+  `:focus-visible` outline, and a field's edge while it has the focus (a `.field-box`, a `Select` trigger: the edge in
+  `--accent` with a 1px `--accent` ring outside it, `0 0 0 1px var(--accent)`). Soft (`--accent-line` for an edge or
+  outline, `--ring` for a ring round a box) marks what is open, active or chosen, the thing being worked on: a
+  dropdown whose list is open, the item a context menu acts on (`[data-menu-target]`), a filter chip whose panel is
+  open, a checked tile. Where both apply, focus wins.
 - Controls (anything you press, type into or drag) take the tinted control fills (`--control-1` … `--control-4`) at
   rest and for hover, pressed and active; non-interactive things use the neutral `--fill-*`. Both are translucent, never
   an opaque colour. Resting surfaces are flat; only floating layers take `--shadow`.

@@ -117,6 +117,7 @@
   --brand: #0f766e;
   --accent-ink: #ffffff;
   --accent-soft: light-dark(color-mix(in lch, var(--accent) 10%, transparent), color-mix(in lch, var(--brand) 18%, transparent));
+  /* The soft accent edge: what is open, active or chosen (an open dropdown, a checked tile). Focus is --accent. */
   --accent-line: light-dark(color-mix(in lch, var(--accent) 36%, transparent), color-mix(in lch, var(--accent) 45%, transparent));
   /* Link text (a, .linklike): a brighter, more vivid teal than --accent so links stand out from accented text.
      AA on every surface: 5.3:1 on light --surface, 9.6:1 on dark --surface. */
